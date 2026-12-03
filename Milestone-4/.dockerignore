@@ -1,0 +1,9 @@
+.env
+    .git
+    __pycache__/
+    *.pyc
+    *.ipynb
+    build.log
+    notebook_data/
+    notebook_hf_cache/
+    

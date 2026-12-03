@@ -1,0 +1,38 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: franchiseops-ai:notebook
+    container_name: franchiseops-ai-notebook
+    env_file:
+      - .env
+    environment:
+      APP_KIND: Franchise
+      APP_DATA_DIR: /data
+      HF_HOME: /hf_cache
+      HUGGINGFACE_HUB_CACHE: /hf_cache/hub
+      TRANSFORMERS_CACHE: /hf_cache/transformers
+      KB_DRIVE_DIR: /knowledge_base
+      TOKENIZERS_PARALLELISM: "false"
+      PYTHONUNBUFFERED: "1"
+      TZ: Asia/Kolkata
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_data:/data
+      - hf_cache:/hf_cache
+      - ./knowledge_base:/knowledge_base:ro
+    init: true
+    restart: unless-stopped
+    shm_size: 2gb
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      start_period: 180s
+      retries: 5
+
+volumes:
+  app_data:
+  hf_cache:
