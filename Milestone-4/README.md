@@ -1015,20 +1015,15 @@ Capture terminal output in a readable PowerShell window. Run the commands from t
 
 ![System Check — FULL](screenshots/53-system-check-full.png)
 
-*Figure 53. System Check in FULL mode on compatible hardware.*
-
-![System Check — LITE](screenshots/54-system-check-lite.png)
-
 *Figure 54. System Check in LITE mode on the developer laptop.*
 
 ![System Check — OFF](screenshots/55-system-check-off.png)
 
-*Figure 55. System Check in OFF mode.*
 
 
-## References
-
-- Infosys Springboard Internship 7.0, Batch 4 — Milestone 4 instructions supplied for this project.
-- Uploaded FranchiseOps AI final application notebook: `FranchiseOps_AI_Final_Code_Fixed_Startup`.
-- Application source modules including `server.py`, `gpu.py`, `copilot_pro.py`, `rag.py`, `domain_franchise.py`, `live_engine.py`, `sim_fr.py`, `mc_sims.py`, `views_franchise.py` and `views_misc.py`.
-
+##--Team Info--
+Dhanush R - Docker Deployment
+Ajay D - Fine tuning Ai copilot
+Nishanth S - Docker Deployment & Readme
+Nuthi Sathwika - Made PPT
+Mogitha B - Taught 200+ Questions
