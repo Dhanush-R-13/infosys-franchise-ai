@@ -485,3 +485,15 @@ docker compose logs -f app
 ```
 
 Then open <http://localhost:8000> and verify the application and model status under **Admin → GPU & models**.
+
+
+| Team member | Role / focus | Contribution |
+|---|---|---|
+| **Dhanush R** | RAG sources, Docker deployment and platform documentation | Added/organised RAG source coverage; worked on Docker packaging, CUDA/GPU deployment, persistent storage, Admin safeguards, and deployment documentation. |
+| **Ajay D** | AI Copilot | Worked on Copilot tuning and answer behaviour | Users & access UI refinement. |
+| **Nishanth** | Agent simulation and integration | Improved agent simulations and integrated the Milestone-2 work into the combined application. |
+| **Mogitha B** | Copilot teaching and domain Q&A | Prepared and taught 200+ questions that the Copilot had previously been unable to answer. | 
+| **Nuthi Sathwika** | UI Enhancement & Presentation |
+
+| **Mentor** | `Mohamed Sipli M`
+
