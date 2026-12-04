@@ -169,6 +169,9 @@ Build the image and start the application in the background:
 docker compose up --build -d
 ```
 
+<img width="1436" height="791" alt="image" src="https://github.com/user-attachments/assets/aaf8992a-95e4-4eb0-a029-8695d86b15f3" />
+
+
 Check the service status:
 
 ```powershell
@@ -198,6 +201,21 @@ The application can respond in the browser before all AI models are ready. Open 
 ---
 
 ## 6. Verify the application and GPU
+
+<img width="1577" height="798" alt="image" src="https://github.com/user-attachments/assets/c10e3b3b-5797-420e-9da2-689e39d7a8dc" />
+
+## Copilot Insights:
+
+<img width="1591" height="956" alt="image" src="https://github.com/user-attachments/assets/2a88683d-f0ee-4eac-8503-3d6c56d93c6d" />
+
+
+<img width="1527" height="815" alt="image" src="https://github.com/user-attachments/assets/aafc51e7-3803-4726-a19a-1ea795f3e23f" />
+
+<img width="1413" height="568" alt="image" src="https://github.com/user-attachments/assets/c2a6119a-0b35-47bd-bd8d-c7a195d24937" />
+
+<img width="1296" height="757" alt="image" src="https://github.com/user-attachments/assets/ce37a12f-466c-46b0-9661-001e9bc1b50a" />
+
+
 
 ### Check the application health endpoint
 
