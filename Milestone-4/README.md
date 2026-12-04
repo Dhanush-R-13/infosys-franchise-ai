@@ -3,7 +3,6 @@
 FranchiseOps AI is a franchise-operations application packaged as a Docker service. This milestone replaces notebook-based startup with a repeatable container workflow using Docker Compose, NVIDIA GPU access, persistent SQLite storage, and a persistent Hugging Face model cache.
 
 > **Platform:** Windows 10/11 + Docker Desktop (WSL 2 backend)  
-> **Application URL:** <http://localhost:8000>  
 > **Default service:** `app`  
 > **Container port:** `8000`
 
