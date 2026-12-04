@@ -114,7 +114,8 @@ def public():
 @app.get("/api/me")
 def me(request: Request):
     u = user_of(request); c = ctx(u); caps = sorted(RB.CAPS.get(u["role"], set()))
-    return {"user": u, "kind": KIND, "name": V.NAME, "menu": [{"id": i, "label": l, "icon": ic} for i, l, ic in menu_for(u["role"])], "caps": caps, "scope": c["scope"], "langs": list(gpu.NLLB_LANGS), "questions": authx.QUESTIONS}
+    u_out = {**u, "avatar": authx.get_avatar(u["email"])}
+    return {"user": u_out, "kind": KIND, "name": V.NAME, "menu": [{"id": i, "label": l, "icon": ic} for i, l, ic in menu_for(u["role"])], "caps": caps, "scope": c["scope"], "langs": list(gpu.NLLB_LANGS), "questions": authx.QUESTIONS}
 
 # ------------------------------------------------------------------ live pulse
 def pulse():
@@ -242,8 +243,13 @@ def audit_csv(request: Request):
 @app.post("/api/user/role")
 async def user_role(request: Request):
     u = user_of(request); c = ctx(u); need(c, "admin"); d = await request.json()
-    if d["role"] not in authx.ROLES: return bad("unknown role")
-    authx.set_role(d["email"], d["role"]); LE.audit(u["email"], "role_change", d["email"], d["role"]); return ok("Role updated; it applies on the user's next request")
+    if d.get("role") not in authx.ROLES: return bad("unknown role")
+    email = str(d.get("email", "")).strip()
+    if not email: return bad("Select a user account.")
+    changed, message = authx.set_role(email, d["role"])
+    if not changed: return bad(message)
+    LE.audit(u["email"], "role_change", email, d["role"])
+    return ok(message)
 @app.post("/api/user/unlock")
 async def user_unlock(request: Request): u = user_of(request); c = ctx(u); need(c, "admin"); d = await request.json(); authx.unlock(d["email"]); LE.audit(u["email"], "unlock", d["email"]); return ok("Unlocked")
 @app.post("/api/user/scope")
@@ -335,7 +341,11 @@ async def gov_dsar(request: Request):
     u = user_of(request); need(ctx(u), "admin"); d = await request.json(); key = str(d.get("subject", "")).strip(); act = d.get("action", "export")
     if not key: return bad("enter a staff id or a login email")
     if act == "erase":
-        n = await asyncio.to_thread(PV.erase_subject, key, u["email"]); return ok("Erased / anonymised: " + json.dumps(n))
+        try:
+            n = await asyncio.to_thread(PV.erase_subject, key, u["email"])
+        except ValueError as e:
+            return bad(str(e))
+        return ok("Erased / anonymised: " + json.dumps(n))
     data = await asyncio.to_thread(PV.export_subject, key); LE.audit(u["email"], "dsar_export", PV._hash(key), ",".join(data))
     return ok(f"{sum(len(v) for v in data.values())} records found" if data else "Nothing held for this subject.", blocks=[B.md("```\n" + json.dumps(data, indent=1, default=str)[:6000] + "\n```")] if data else [])
 
@@ -664,6 +674,36 @@ def export(table: str, request: Request):
     if "reports" not in V.ROLE_MENU.get(u["role"], set()): raise HTTPException(403)
     if table not in RP.EXPORTS[KIND]: raise HTTPException(404)
     LE.audit(u["email"], "export", table); return Response(RP.export_csv(KIND, table, c["scope"]), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{table}.csv"'})
+@app.post("/api/profile/avatar")
+async def profile_avatar(request: Request):
+    import base64
+    u = user_of(request)
+    ct = (request.headers.get("content-type") or "").lower()
+    data_url = ""
+    if "multipart/form-data" in ct:
+        form = await request.form()
+        f = form.get("file")
+        if f is not None and hasattr(f, "read"):
+            raw = await f.read()
+            if len(raw) > 2 * 1024 * 1024: return bad("Image must be 2 MB or smaller.")
+            mime = (getattr(f, "content_type", None) or "image/png").lower()
+            if mime not in ("image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"):
+                return bad("Please upload a PNG, JPG, or WebP image.")
+            try:
+                from PIL import Image
+                im = Image.open(io.BytesIO(raw)).convert("RGB")
+                im.thumbnail((256, 256))
+                buf = io.BytesIO(); im.save(buf, format="JPEG", quality=88)
+                raw = buf.getvalue(); mime = "image/jpeg"
+            except Exception:
+                pass
+            data_url = f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+    else:
+        d = await request.json()
+        data_url = "" if d.get("remove") else str(d.get("avatar") or "")
+    okk, msg = authx.set_avatar(u["email"], data_url)
+    if okk: LE.audit(u["email"], "avatar_update", u["email"], "removed" if not data_url else "updated")
+    return {"ok": okk, "msg": msg, "avatar": data_url, "refresh": okk}
 @app.post("/api/profile")
 async def profile_save(request: Request):
     u = user_of(request); d = await request.json(); okk, msg = authx.update_name(u["email"], d.get("username", ""))
@@ -679,7 +719,10 @@ async def profile_pw(request: Request):
     return {"ok": okk, "msg": msg}
 @app.post("/api/user/invite")
 async def user_invite(request: Request):
-    u = user_of(request); c = ctx(u); need(c, "admin"); d = await request.json(); okk, msg = await asyncio.to_thread(authx.invite, d.get("email", ""), d.get("username", ""), d.get("role", "")); LE.audit(u["email"], "invite", d.get("email", ""), d.get("role", "")); return {"ok": okk, "msg": msg, "refresh": okk}
+    u = user_of(request); c = ctx(u); need(c, "admin"); d = await request.json()
+    okk, msg = await asyncio.to_thread(authx.invite, d.get("email", ""), d.get("username", ""), d.get("role", ""), d.get("password") or None)
+    if okk: LE.audit(u["email"], "invite", d.get("email", ""), d.get("role", ""))
+    return {"ok": okk, "msg": msg, "refresh": okk}
 @app.post("/api/user/deactivate")
 async def user_deactivate(request: Request):
     u = user_of(request); c = ctx(u); need(c, "admin"); d = await request.json()

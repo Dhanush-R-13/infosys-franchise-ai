@@ -30,7 +30,7 @@ TOPN = re.compile(r"\b(?:top|bottom|first|last)\s+(\d+)\b", re.I)
 PRON = re.compile(r"\b(its|their|it|them|this (?:outlet|store|branch|shipment|quote|carrier|port|customer|campaign|employee|member)|that (?:outlet|store|branch|shipment|quote|carrier|port|customer|campaign|employee|member)|the same (?:outlet|store|shipment|quote|carrier|port))\b", re.I)
 
 STOP = set("""about above after again against also always among another answer any are around ask asked asking available because been before being below between both brief but can cannot could current currently data database did does doing done down during each either else enough ever every explain find first following for from further get give given going good great had has have having here highest how however into its itself just keep know last least less let like list little look made make many may maybe might more most much must need never next none nor not now number off often once only other ought our out over own per please put rather really same say see seems shall she should show since some still such take tell than that the their them then there these they thing think this those though three through thus tight time today together too top toward under until upon use used using very want was way well were what when where whether which while who whom whose why will with within without would write year years yes you your yours""".split())
-EXTRA_WORDS = """highest lowest average total number count revenue satisfaction customer inventory staff employees outlets stores campaigns marketing sentiment feedback reviews audit audits compliance violations stockout reorder threshold attrition overtime salary headcount tickets shipments quotes carriers ports customers weather congestion congested delay delayed margin price customs duty vessels route routes delivery rating ratings largest smallest biggest cheapest riskiest weakest strongest compare location locations region regions country tier category channel status severity critical briefing overview summary""".split()
+EXTRA_WORDS = """highest lowest average total number count revenue satisfaction customer inventory staff employees outlets stores campaigns marketing sentiment feedback reviews audit audits compliance violations stockout reorder threshold attrition overtime salary headcount tickets shipments quotes carriers ports customers weather congestion congested delay delayed margin price customs duty vessels route routes delivery rating ratings largest smallest biggest cheapest riskiest weakest strongest compare location locations region regions country tier category channel status severity critical briefing overview summary worst best scores score""".split()
 
 # ------------------------------------------------------------------ vocabulary / typo repair
 _V = {"t": 0, "words": set(), "list": [], "corpus": [], "places": []}
@@ -61,7 +61,7 @@ def correct(q):
     def fix(m):
         tok = m.group(0); low = tok.lower()
         if len(low) < 5 or low in V["words"] or low in STOP or any(len(low) - k >= 4 and low[:-k] in V["words"] for k in (1, 2, 3)): return tok
-        cand = [c for c in difflib.get_close_matches(low, V["list"], n=3, cutoff=0.84) if c[0] == low[0] and abs(len(c) - len(low)) <= 2]
+        cand = [c for c in difflib.get_close_matches(low, V["list"], n=3, cutoff=0.78) if c[0] == low[0] and abs(len(c) - len(low)) <= 2]
         if not cand: return tok
         changed.append((tok, cand[0])); return cand[0].capitalize() if tok[0].isupper() else cand[0]
     new = re.sub(r"(?<![A-Za-z0-9-])[A-Za-z]{5,}(?![A-Za-z0-9-])", fix, q)
@@ -218,12 +218,12 @@ UNSUPPORTED = {
 }
 INTENTS = {
  "Franchise": [
-  (r"(which|what|top).*(outlets?|stores?|branch\w*).*(tickets?|issues?|alerts?|actions?)|(most|highest|largest|top).*(open )?(tickets?|issues?|alerts?)", "Outlets with the most open tickets.", "SELECT target AS outlet_id, COUNT(*) AS open_tickets, SUM(severity = 'Critical') AS critical FROM agent_actions WHERE status IN ('open', 'proposed') AND target LIKE 'OUT-%' GROUP BY target ORDER BY open_tickets DESC, critical DESC LIMIT 10", False),
+  (r"(which|what|top).*(outlets?|stores?|branch\w*).*\b(tickets?|issues?|alerts?|actions?)\b|(most|highest|largest|top).*\b(open )?(tickets?|issues?|alerts?)\b", "Outlets with the most open tickets.", "SELECT target AS outlet_id, COUNT(*) AS open_tickets, SUM(severity = 'Critical') AS critical FROM agent_actions WHERE status IN ('open', 'proposed') AND target LIKE 'OUT-%' GROUP BY target ORDER BY open_tickets DESC, critical DESC LIMIT 10", False),
   (r"(revenue|sales|csat|satisfaction|outlets?|performance).*\bby tier\b|\btier[- ]?wise\b|\bper tier\b|\beach tier\b", "Outlets by tier.", "SELECT tier, COUNT(*) AS outlets, ROUND(SUM(revenue), 0) AS revenue, ROUND(AVG(customer_satisfaction), 2) AS avg_csat, SUM(staff_headcount) AS staff FROM outlets GROUP BY tier ORDER BY revenue DESC", False),
   (r"(revenue|sales|csat|satisfaction).*\b(by|per|each) (city|location|town)\b|\bcity[- ]?wise\b", "Outlets by city.", "SELECT location AS city, COUNT(*) AS outlets, ROUND(SUM(revenue), 0) AS revenue, ROUND(AVG(customer_satisfaction), 2) AS avg_csat FROM outlets GROUP BY location ORDER BY revenue DESC LIMIT 12", False),
   (r"overtime.*(outlets?|stores?|branch\w*)|(outlets?|stores?|branch\w*).*overtime", "Overtime hours by outlet.", "SELECT outlet_id, ROUND(SUM(overtime_hrs), 0) AS overtime_hours, ROUND(AVG(overtime_hrs), 1) AS avg_per_staff, COUNT(*) AS staff FROM staff GROUP BY outlet_id ORDER BY overtime_hours DESC LIMIT 10", False),
   (r"(stock|inventory).*(value|worth|units|quantity|total)|total (stock|inventory)|stock by category", "Units in stock by category (the inventory table holds no prices, so a money value cannot be computed).", "SELECT category, COUNT(*) AS sku_records, SUM(current_stock) AS units_in_stock, SUM(CASE WHEN current_stock <= reorder_threshold THEN 1 ELSE 0 END) AS at_or_below_reorder FROM inventory GROUP BY category ORDER BY units_in_stock DESC", False),
-  (r"\b(absent|absence|absentees?|on leave|leave|attendance|late arrivals?|punctuality)\b", "Absences and late arrivals by outlet (the data records Present, Late and Absent; there is no separate leave type).", "SELECT outlet_id, SUM(status = 'Absent') AS absent, SUM(status = 'Late') AS late, COUNT(*) AS records, ROUND(100.0 * SUM(status = 'Absent') / COUNT(*), 1) AS absent_pct FROM attendance GROUP BY outlet_id ORDER BY absent DESC LIMIT 10", False),
+  (r"\b(absent|absences?|absentees?|on leave|leave|attendance|late arrivals?|punctuality|were late|arrived late)\b", "Absences and late arrivals by outlet (the data records Present, Late and Absent; there is no separate leave type).", "SELECT outlet_id, SUM(status = 'Absent') AS absent, SUM(status = 'Late') AS late, COUNT(*) AS records, ROUND(100.0 * SUM(status = 'Absent') / COUNT(*), 1) AS absent_pct FROM attendance GROUP BY outlet_id ORDER BY absent DESC LIMIT 10", False),
   (r"(sales|revenue|takings|turnover).*\btoday\b|\btoday'?s (sales|revenue|takings)", "Sales so far today (IST), by outlet.", "SELECT outlet_id, ROUND(SUM(amount), 0) AS sales_today, SUM(tx_count) AS transactions FROM sales WHERE substr(ts, 1, 10) = date('now', 'localtime') GROUP BY outlet_id ORDER BY sales_today DESC LIMIT 10", False),
   (r"(sales|revenue|takings|turnover).*\byesterday\b|\byesterday'?s (sales|revenue|takings)", "Sales yesterday (IST), by outlet.", "SELECT outlet_id, ROUND(SUM(amount), 0) AS sales_yesterday, SUM(tx_count) AS transactions FROM sales WHERE substr(ts, 1, 10) = date('now', 'localtime', '-1 day') GROUP BY outlet_id ORDER BY sales_yesterday DESC LIMIT 10", False),
   (r"(sales|revenue|takings|turnover).*(this week|past week|last week|last 7 days|past 7 days)", "Sales in the last 7 days (IST), by outlet.", "SELECT outlet_id, ROUND(SUM(amount), 0) AS sales_7d, SUM(tx_count) AS transactions FROM sales WHERE substr(ts, 1, 10) >= date('now', 'localtime', '-6 day') GROUP BY outlet_id ORDER BY sales_7d DESC LIMIT 10", False),
@@ -443,8 +443,8 @@ def decorate(kind, sid, q2, res, ids):
     cb = None if res.get("nochart") else chart_block(df)
     return (B.clean(cb) if cb else None), suggestions(kind, q2, res, ids), bool(df is not None and len(df))
 
-_KQ = re.compile(r"\b(what is|what are|what's|how do|how to|how should|how can|policy|procedure|rules?|explain|define|meaning|difference|steps|guidelines?|requirements?|process|checklist|standards?|why do|who is responsible)\b", re.I)
-_SW = set("what is are the a an of to in on for and or how do does should can i we you my our your with about this that these those why who when which be it its into per".split())
+_KQ = re.compile(r"\b(what is|what are|what's|what temperature|what triggers?|what happens?|how do|how to|how should|how can|how long|how are|who approves?|who can approve|when do i|policy|procedure|rules?|explain|define|meaning|difference|steps|guidelines?|requirements?|process|checklist|standards?|why do|who is responsible|royalty|fefo|fssai|haccp|sla|privacy|refund|improvement plan|need[s]? .* approval|maximum weekly|working hours)\b", re.I)
+_SW = set("what is are the a an of to in on for and or how do does should can i we you my our your with about this that these those why who when which be it its into per must need needs".split())
 def _sentences(text):
     t = re.sub(r"\s+", " ", text or "").strip()
     return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", t) if len(x.strip()) > 25]
@@ -472,6 +472,10 @@ def finish(ans, hits, max_points=3):
     sb = sources_block(hits, cited) if hits and cited else ""
     return body + (("\n\n" + sb) if sb else "")
 
+_KB_SYN = {"percentage": "percent", "maximum": "most", "weekly": "week", "working": "work", "triggers": "trigger", "approves": "approv", "handled": "handl", "discounts": "discount", "records": "record", "hours": "hour", "days": "day", "drops": "fall", "sla": "within", "response": "within"}
+def _kb_norm(w):
+    w = _KB_SYN.get(w, w)
+    return w[:5] if len(w) >= 6 else w.rstrip("s")
 def kb_answer(q, hits, max_points=3):
     """No GPU model needed: a short, ordered answer built from the best sentences of the best passages, every line cited, then the Sources block. None when the passages do not match."""
     if not hits or not (_KQ.search(q) or is_term_q(q)): return None
@@ -479,14 +483,17 @@ def kb_answer(q, hits, max_points=3):
     if not terms: return None
     key0 = {w for w in terms if w not in _GEN and w.rstrip("s") not in _GEN}
     _gen = {"policy", "policies", "customer", "customers", "rule", "rules", "process", "standard", "guide", "tell", "about", "explain", "describe", "limit", "limits"}
-    key = {w.rstrip("s") for w in terms - _gen} or terms
-    _how = bool(re.match(r"\s*(how|what (should|do|to)|steps)", q.lower()))
+    key = {_kb_norm(w) for w in (terms - _gen) or terms}
+    key_check = {_kb_norm(w) for w in (key0 or terms)}
+    _how = bool(re.match(r"\s*(how|what (should|do|to|happens|triggers)|steps)", q.lower()))
     cand = []
     for n, h in enumerate(hits[:3], 1):
         body = (h.get("title", "") + " " + h.get("text", "")).lower()
-        if sum(1 for w in (key0 or terms) if w in body) < min(2, len(key0 or terms)): continue
+        hits_body = sum(1 for w in key_check if w in body)
+        if hits_body < min(2, len(key_check)) and not (hits_body >= 1 and len(key_check) <= 3): continue
         for k, sen in enumerate(_sentences(h.get("text", ""))):
-            sc = sum(2 for w in key if w in sen.lower()) + sum(0.5 for w in terms - set(key) if w in sen.lower()) + (0.4 if re.search(r"\d", sen) else 0) + (1.5 if _how and re.search(r"\b(must|should|escalat|recover|call-?back|review|within|trigger|approv|follow)", sen.lower()) else 0) - k * 0.15 - (n - 1) * 0.4
+            sl = sen.lower()
+            sc = sum(2 for w in key if w in sl) + sum(0.5 for w in terms if _kb_norm(w) in sl) + (0.4 if re.search(r"\d", sen) else 0) + (1.5 if _how and re.search(r"\b(must|should|escalat|recover|call-?back|review|within|trigger|approv|follow|retain|kept|discard|close)", sl) else 0) - k * 0.15 - (n - 1) * 0.4
             if sc > 0: cand.append((sc, n, k, sen))
     if not cand: return None
     cand.sort(key=lambda x: -x[0]); picked = sorted(cand[: max_points + 1], key=lambda x: (x[1], x[2]))
@@ -514,7 +521,7 @@ def _tdb():
 def _tk(x):
     return {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in re.findall(r"[a-z0-9]{3,}", (x or "").lower()) if w not in _SW and w not in {"the", "and", "for", "are", "you", "can", "how", "what", "who", "why", "this", "that", "with", "does", "from", "our", "any"}}
 _S3 = {"the", "for", "and", "are", "you", "can", "its", "get", "any", "has", "was", "not", "our", "all", "out", "off", "use", "new", "low", "high", "per", "why", "who", "how"}
-_GEN = set("outlet outlets franchise franchises staff store stores employee employees shipment shipments freight carrier carriers port ports quote quotes customs route routes company new need needed policy policies process procedure rules steps guidelines guideline requirements requirement checklist standard standards explain define meaning difference tell about give show list which have there their each every between using used make made take work works working please currently current right data highest lowest best worst most least average total count many much more less than want know like also only just over under after before".split())
+_GEN = set("outlet outlets franchise franchises staff store stores employee employees workforce headcount customer customers city shipment shipments freight carrier carriers port ports quote quotes customs route routes company new need needed policy policies process procedure rules steps guidelines guideline requirements requirement checklist standard standards explain define meaning difference tell about give show list which have there their each every between using used make made take work works working please currently current right data highest lowest best worst most least average total count many much more less than want know like also only just over under after before compare versus quick overview summary briefing pending approval approvals recent latest complaint complaints".split())
 def weak_match(q, res):
     """True when none of the question's key words appear anywhere in the answer, the SQL or the table headings: a confident but unrelated answer."""
     kt = [w for w in re.findall(r"[a-z]{3,}", (q or "").lower()) if w not in _SW and w not in _GEN and w not in {"the", "for", "and", "are", "you", "can", "its", "get", "any", "has", "was", "not", "our", "all", "out", "off", "use"}]
@@ -523,7 +530,7 @@ def weak_match(q, res):
     try: hay += " " + " ".join(map(str, df.columns)) + " " + df.head(5).to_string()
     except Exception: pass
     toks = set(re.findall(r"[a-z]+", hay.lower()))
-    def seen(w): return w in toks or w.rstrip("s") in toks or (w == "csat" and "satisfaction" in toks) or (len(w) >= 6 and any(t.startswith(w[:5]) for t in toks))
+    def seen(w): return w in toks or w.rstrip("s") in toks or (w == "csat" and "satisfaction" in toks) or (w.startswith("transact") and "tx" in toks) or (len(w) >= 6 and any(t.startswith(w[:5]) for t in toks))
     return not any(seen(w) for w in kt)
 
 def teach(q, answer, keywords="", by="admin"):

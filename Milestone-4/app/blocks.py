@@ -117,6 +117,7 @@ def table(df, cols=None, title=None, h=None, open=None, key=None, sub=None, sear
     cols = cols or list(df.columns); cs = [{"k": c, "label": c.replace("_", " ")} if isinstance(c, str) else c for c in cols]
     rows = [{c["k"]: clean(r.get(c["k"])) for c in cs} for r in df.to_dict("records")] if len(df) else []
     return {"t": "table", "cols": cs, "rows": rows, "title": title, "h": h, "open": open, "key": key or title, "sub": sub, "search": search}
+def user_admin(rows, roles, outlets=None): return {"t": "user_admin", "rows": rows, "roles": roles, "outlets": outlets or []}
 def callout(text, tone="info", title=None): return {"t": "callout", "text": text, "tone": tone, "title": title}
 def md(text): return {"t": "md", "text": text}
 def row(*cols, ratio=None): return {"t": "row", "cols": list(cols), "ratio": ratio}

@@ -7,7 +7,7 @@ from blocks import Q
 TABLES = {
     "Franchise": {
         "outlets": (["outlet", "store", "branch", "franchise"], "outlet_id", ["outlet_id", "outlet_name", "location", "tier", "revenue", "customer_satisfaction", "staff_headcount"], "revenue"),
-        "staff": (["staff", "employee", "worker", "workforce", "people"], "staff_id", ["staff_id", "name", "role", "outlet_id", "salary", "overtime_hrs", "predicted_attrition_prob"], "predicted_attrition_prob"),
+        "staff": (["staff", "employee", "worker", "workforce", "people", "headcount"], "staff_id", ["staff_id", "name", "role", "outlet_id", "salary", "overtime_hrs", "predicted_attrition_prob"], "predicted_attrition_prob"),
         "inventory": (["inventory", "sku", "item", "product", "stock level"], "record_id", ["outlet_id", "sku_name", "category", "current_stock", "reorder_threshold", "stockout_risk_prob"], "stockout_risk_prob"),
         "marketing": (["campaign", "marketing", "promotion", "advert"], "campaign_id", ["campaign_id", "campaign_name", "outlet_id", "channel", "budget", "actual_roi", "conversions"], "actual_roi"),
         "feedback": (["feedback", "review", "complaint", "comment"], "feedback_id", ["feedback_id", "outlet_id", "rating", "sentiment_score", "date", "comment"], "rating"),
@@ -30,14 +30,14 @@ TABLES = {
         "agent_actions": (["ticket", "action", "task", "approval", "alert"], "action_id", ["action_id", "type", "target", "severity", "status", "assignee", "detail"], None),
     },
 }
-CSYN = {"revenue": ["revenue", "turnover"], "customer_satisfaction": ["satisfaction", "csat"], "staff_headcount": ["headcount"], "salary": ["salary", "pay", "wage"], "overtime_hrs": ["overtime"],
+CSYN = {"revenue": ["revenue", "turnover"], "customer_satisfaction": ["satisfaction", "csat", "customer satisfaction"], "staff_headcount": ["headcount", "workforce"], "salary": ["salary", "pay", "wage"], "overtime_hrs": ["overtime"],
         "job_satisfaction": ["job satisfaction"], "tenure_years": ["tenure"], "predicted_attrition_prob": ["attrition", "churn", "likely to leave", "quit"], "current_stock": ["current stock", "units in stock"],
         "reorder_threshold": ["reorder level", "threshold"], "weekly_demand": ["demand"], "lead_time_days": ["lead time"], "stockout_risk_prob": ["stockout", "stock-out", "stock out", "shortage", "run out"],
-        "actual_roi": ["roi", "return on"], "sentiment_score": ["sentiment"], "score": ["audit score", "score"], "violations": ["violation"], "amount": ["amount", "sales value"], "qty": ["quantity", "qty"],
+        "actual_roi": ["roi", "return on"], "sentiment_score": ["sentiment"], "score": ["audit score", "score"], "violations": ["violation", "violations"], "amount": ["amount", "sales value"], "tx_count": ["transaction", "transactions", "tx count"], "qty": ["quantity", "qty"],
         "congestion_index": ["congestion", "congested", "crowded"], "avg_dwell_days": ["dwell"], "on_time_pct": ["on-time", "on time", "punctual", "punctuality", "reliab"], "avg_cost_index": ["cost index", "cheapest", "cheap", "expensive", "costliest", "priciest", "cost"],
         "predicted_delay_risk": ["delay risk", "delay", "delayed"], "weight_kg": ["weight"], "final_price": ["final price", "price", "quote value", "worth"], "margin_pct": ["margin"], "base_cost": ["base cost"],
         "insurance": ["insurance"], "customs_fee": ["customs fee"], "fuel_surcharge": ["fuel"], "credit_risk": ["credit risk", "credit"], "duty_pct": ["duty"], "wave_height": ["wave"], "wind_speed": ["wind"],
-        "speed_kn": ["speed"], "progress": ["progress", "completed"], "operating_costs": ["operating cost", "costs"], "rating": ["rating", "rated", "stars"], "budget": ["budget", "spend"], "reach": ["reach"], "conversions": ["conversion"]}
+        "speed_kn": ["speed"], "progress": ["progress", "completed"], "operating_costs": ["operating cost", "costs"], "rating": ["rating", "ratings", "rated", "stars", "review rating"], "budget": ["budget", "spend"], "reach": ["reach"], "conversions": ["conversion"]}
 BAD = {"predicted_attrition_prob", "stockout_risk_prob", "violations", "congestion_index", "avg_dwell_days", "predicted_delay_risk", "credit_risk", "operating_costs", "overtime_hrs", "lead_time_days", "avg_cost_index", "wave_height", "wind_speed"}
 PROB = {"predicted_attrition_prob", "stockout_risk_prob", "predicted_delay_risk", "credit_risk", "progress", "sentiment_score"}
 LABEL = {"outlets": "outlet_name", "staff": "name", "carriers": "name", "customers": "name", "ports": "port_name", "inventory": "sku_name", "marketing": "campaign_name"}
@@ -98,12 +98,20 @@ def answer(kind, q, scope=None, mask=False):
     if d: return d
     T = TABLES[kind]; sc = {}
     for t, (syn, _, _, _) in T.items(): sc[t] = sum(3 for s in syn if _w(ql, s))
+    if kind == "Franchise":
+        if re.search(r"\b(store managers?|shift leads?|cashiers?|chefs?|baristas?|supervisors?)\b", ql):
+            sc["staff"] = sc.get("staff", 0) + 5
+            if "store manager" in ql and not re.search(r"\b(outlets?|branch\w*)\b", ql): sc["outlets"] = max(0, sc.get("outlets", 0) - 3)
+        if re.search(r"\b(by|per|each|in|for)\s+(?:outlet|store|branch)\b|\b(outlet|store|branch)\s*(?:no\.?|number|#)?\s*\d{1,3}\b", ql):
+            sc["outlets"] = max(0, sc.get("outlets", 0) - 2)
     cols_of = {}
     for t in T:
         try: cols_of[t] = _cols(t)
         except Exception: cols_of[t] = []
     hits = {c: any(_w(ql, s) for s in (CSYN.get(c, []) + [c.replace("_", " ")])) for c in {c for v in cols_of.values() for c in v}}
-    for t, cs in cols_of.items(): sc[t] += sum(2 for c in cs if hits.get(c) and c not in ("status", "type", "date", "name"))
+    for t, cs in cols_of.items(): sc[t] += sum(3 for c in cs if hits.get(c) and c not in ("status", "type", "date", "name", "tier", "location", "outlet_id"))
+    if kind == "Franchise" and sc.get("outlets", 0) > 0 and any(t != "outlets" and any(hits.get(c) and c not in ("status", "type", "date", "name", "tier", "location", "outlet_id") for c in cols_of[t]) for t in T):
+        if re.search(r"\bwhich (outlets?|stores?|branch\w*)\b", ql): sc["outlets"] = max(0, sc["outlets"] - 2)
     if not sc or max(sc.values()) <= 0: return None
     order = list(T); t = max(order, key=lambda x: (sc[x], -order.index(x)))
     syn, idc, show, dmetric = T[t]; cs = cols_of[t]
@@ -171,22 +179,25 @@ def answer(kind, q, scope=None, mask=False):
     if re.search(r"\b(critical|high severity|urgent)\b", ql) and "severity" in cs and not any("severity" in x for x in desc): where.append("severity IN ('critical','high')"); desc.append("severity = critical/high")
     if re.search(r"\b(delayed|late)\b", ql) and t == "shipments" and not any("status" in x for x in desc): where.append("(status LIKE '%delay%' OR predicted_delay_risk>=0.5)"); desc.append("delayed or delay risk ≥ 0.5")
     if re.search(r"\b(low stock|running low|below reorder|need reorder|reorder)\b", ql) and t == "inventory": where.append("current_stock<=reorder_threshold"); desc.append("stock ≤ reorder threshold")
+    if re.search(r"\blow\s+(csat|satisfaction)\b", ql) and "customer_satisfaction" in cs and not any("customer_satisfaction" in x for x in desc): where.append("customer_satisfaction<3.5"); desc.append("customer_satisfaction < 3.5")
     if re.search(r"\b(high risk|at risk)\b", ql) and metric in PROB and not any(metric in x for x in desc): where.append(f"{metric}>=0.5"); desc.append(f"{metric} ≥ 0.5")
     if scope and t != "agent_actions":
         if "outlet_id" in cs: where.append("outlet_id=?"); params.append(scope); desc.append(f"outlet_id = {scope}")
         else: return {"answer": "That data is not available for your outlet role.", "sql": "", "df": None}
     elif scope: return {"answer": "Ticket lists are limited to your outlet; open the Actions page.", "sql": "", "df": None}
-    # an unfiltered, unaggregated, unranked question is too vague to answer exactly
-    if agg == "list" and not where and not re.search(r"\b(show|list|which|what|who|give)\b", ql): return None
     W = (" WHERE " + " AND ".join(where)) if where else ""
     nm = re.search(r"\b(?:top|bottom|first|best|worst|lowest|highest)\s+(\d{1,2})\b", ql); n = int(nm.group(1)) if nm else (5 if agg == "rank" else 10)
     tdesc = PL.get(t, syn[0] + "s"); fdesc = (" where " + ", ".join(desc)) if desc else ""
-    grp = re.search(r"\b(?:by|per|for each|across|grouped by|each)\s+(location|city|tier|role|category|channel|carrier|region|country|status|type|severity|industry|outlet|port|origin|destination|sku|customer)\b", ql)
+    grp = re.search(r"\b(?:by|per|for each|across|grouped by|each)\s+(location|city|tier|role|category|channel|carrier|region|country|status|type|severity|industry|outlet|port|origin|destination|sku|customer|source)\b", ql)
     gcol = {"city": "location", "outlet": "outlet_id", "port": "port_name" if "port_name" in cs else "origin_port", "origin": "origin_port", "destination": "dest_port", "sku": "sku_name", "customer": "customer_id"}.get(grp.group(1), grp.group(1)) if grp else None
+    if not gcol and agg == "rank" and t != "outlets" and "outlet_id" in cs and re.search(r"\bwhich (outlets?|stores?|branch\w*)\b", ql):
+        gcol = "outlet_id"
     if gcol and gcol not in cs and "outlet_id" in cs and gcol in ("location", "tier"):
         j = f" JOIN outlets o ON o.outlet_id={t}.outlet_id"; gq = f"o.{gcol}"
     elif gcol in cs: j, gq = "", gcol
     else: j, gq = "", None
+    # an unfiltered, unaggregated, unranked, ungrouped question is too vague to answer exactly
+    if agg == "list" and not where and not gq and not re.search(r"\b(show|list|which|what|who|give|recent|latest|top|bottom)\b", ql): return None
     if gq:
         fn = {"count": "COUNT(*)", "avg": f"AVG({metric})", "sum": f"SUM({metric})"}.get(agg, f"AVG({metric})" if metric else "COUNT(*)")
         if agg == "rank" and re.search(r"\b(lowest|least|smallest|minimum|min|bottom|worst|fewest|weakest|poorest|cheapest)\b", ql) and not re.search(r"\b(worst|riskiest)\b", ql) or (re.search(r"\b(worst)\b", ql) and metric not in BAD): order_dir = "ASC"
@@ -217,7 +228,8 @@ def answer(kind, q, scope=None, mask=False):
         if not len(df): return {"answer": f"No {tdesc}{fdesc} found.", "sql": sql, "df": None}
         r0 = df.iloc[0]; lab = r0[LABEL[t]] if t in LABEL and LABEL[t] in df.columns else r0[idc] if idc in df.columns else r0.iloc[0]; pv = f"{r0[metric]:.1%}" if metric in PROB and abs(r0[metric]) <= 1 else _fmt(r0[metric])
         return {"answer": f"{'Lowest' if asc else 'Highest'} {metric.replace('_', ' ')} among {tdesc}{fdesc}: **{lab}** at **{pv}**. Top {len(df)} below.", "sql": sql, "df": pct(df, sel)}
-    sql = f"SELECT {', '.join(sel)} FROM {t}{W}" + (f" ORDER BY {metric} {'ASC' if metric in BAD and False else 'DESC'}" if metric else "") + f" LIMIT {max(n, 10) if not nm else n}"
+    order_col = ("date" if "date" in cs else "ts" if "ts" in cs else None) if re.search(r"\b(recent|latest)\b", ql) else metric
+    sql = f"SELECT {', '.join(sel)} FROM {t}{W}" + (f" ORDER BY {order_col} DESC" if order_col else "") + f" LIMIT {max(n, 10) if not nm else n}"
     tot = int(Q(f"SELECT COUNT(*) n FROM {t}{W}", tuple(params)).n[0]); df = Q(sql, tuple(params))
     if not len(df): return {"answer": f"No {tdesc}{fdesc} found.", "sql": sql, "df": None}
     return {"answer": f"**{tot:,}** {tdesc}{fdesc}; showing {len(df)}" + (f", sorted by {metric.replace('_', ' ')}" if metric else "") + ".", "sql": sql, "df": pct(df, sel)}

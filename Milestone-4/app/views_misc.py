@@ -219,14 +219,17 @@ def admin(c, tab="runtime"):
         return B.page("Admin", sub, bl, tabs, live=0)
     if tab == "decisions": return B.page("Admin", sub, [B.table(Q("SELECT ts, trigger_src, score, risk, narrative FROM decisions ORDER BY decision_id DESC LIMIT 60"), ["ts", "trigger_src", B.num_col("score", "score", "num"), B.pill_col("risk"), "narrative"], h=520, key="dc")], tabs, live=10)
     if tab == "users":
-        us = pd.DataFrame(authx.users()); bl = [B.table(us, ["email", "username", B.pill_col("role"), B.pill_col("status"), "failed", "last_login"], title="Accounts", h=260, key="us")]
+        us = authx.users()
         if can(c, "admin"):
-            em = us.email.tolist(); bl.append(B.row(B.form("u_role", [{"name": "email", "label": "User", "type": "select", "options": em, "value": em[0]}, {"name": "role", "label": "New role", "type": "select", "options": authx.ROLES, "value": authx.ROLES[-1]}], "Update role", "/api/user/role", title="Change a role"),
-                                                  B.form("u_unlock", [{"name": "email", "label": "Locked user", "type": "select", "options": em, "value": em[0]}], "Unlock account", "/api/user/unlock", title="Unlock", tone="ghost")))
-            bl.append(B.row(B.form("u_inv", [{"name": "email", "label": "New user's e-mail", "type": "text"}, {"name": "username", "label": "User name", "type": "text"}, {"name": "role", "label": "Role", "type": "select", "options": authx.ROLES, "value": authx.ROLES[-2]}], "Create and invite", "/api/user/invite", title="Invite a user", sub="Creates the account and e-mails a temporary password."),
-                            B.form("u_off", [{"name": "email", "label": "Account", "type": "select", "options": em, "value": em[-1]}, {"name": "on", "label": "Action", "type": "select", "options": ["Deactivate", "Reactivate"], "value": "Deactivate"}], "Apply", "/api/user/deactivate", title="Deactivate or reactivate", tone="ghost")))
-            if kind == "Franchise": bl.append(B.form("u_scope", [{"name": "email", "label": "Account (Store Manager / Staff)", "type": "select", "options": em, "value": em[0]}, {"name": "outlet", "label": "Outlet", "type": "select", "options": Q("SELECT outlet_id FROM outlets ORDER BY outlet_id").outlet_id.tolist(), "value": "OUT-001"}], "Assign outlet", "/api/user/scope", title="Scope an account to one outlet"))
-        caps = ["view", "resolve", "approve", "run", "feeder", "admin", "quote"]; bl.append(B.table([{"role": r, **{k: ("✓" if k in v else "") for k in caps}} for r, v in RB.CAPS.items()], ["role"] + caps, title="Capability matrix", h=300, key="cap")); return B.page("Admin", sub, bl, tabs, live=0)
+            rows = [{**u, "outlet": RB.scope_for(u["email"]) or "—"} for u in us]
+            outlets = _outs(kind) if kind == "Franchise" else []
+            bl = [B.user_admin(rows, authx.ROLES, outlets)]
+        else:
+            us_df = pd.DataFrame(us)
+            bl = [B.table(us_df, ["email", "username", B.pill_col("role"), B.pill_col("status"), "failed", "last_login"], title="Accounts", h=440, key="us")]
+        caps = ["view", "resolve", "approve", "run", "feeder", "admin", "quote"]
+        bl.append(B.table([{"role": r, **{k: ("✓" if k in v else "") for k in caps}} for r, v in RB.CAPS.items()], ["role"] + caps, title="Capability matrix", h=300, key="cap"))
+        return B.page("Admin", sub, bl, tabs, live=0)
     if tab == "audit":
         a = Q("SELECT ts, actor, event, target, detail FROM audit_log ORDER BY audit_id DESC LIMIT 400"); return B.page("Admin", sub, [B.table(a, ["ts", "actor", B.pill_col("event"), "target", "detail"], title="Audit log", h=520, key="au", search=True), B.button("csv", "Export CSV", "/api/audit.csv", "ghost", payload={"download": True})], tabs, live=10)
     if tab == "data":
@@ -290,6 +293,7 @@ def profile(c, tab="me"):
     if tab == "activity":
         a = Q("SELECT ts, event, target, detail FROM audit_log WHERE actor=? ORDER BY audit_id DESC LIMIT 200", (c["email"],)); return B.page("My profile", sub, [B.table(a, ["ts", B.pill_col("event"), "target", "detail"], title="Everything you did on the platform (from the audit log)", h=520, key="myact", search=True)], tabs, live=0)
     langs = list(gpu.NLLB_LANGS)
-    return B.page("My profile", sub, [B.kpis(("E-mail", p.get("email")), ("Role", p.get("role")), ("Member since", (p.get("created") or "")[:10]), ("Last sign-in", (p.get("last_login") or "-")[:16].replace("T", " "))),
+    av_block = {"t": "avatar", "key": "pf_av", "username": p.get("username") or "", "email": p.get("email") or "", "role": p.get("role") or "", "avatar": p.get("avatar") or ""}
+    return B.page("My profile", sub, [av_block, B.kpis(("E-mail", p.get("email")), ("Role", p.get("role")), ("Member since", (p.get("created") or "")[:10]), ("Last sign-in", (p.get("last_login") or "-")[:16].replace("T", " "))),
         B.row(B.form("pf", [{"name": "username", "label": "User name", "type": "text", "value": p.get("username")}, {"name": "lang", "label": "Preferred language (NLLB-200)", "type": "select", "options": langs, "value": pr.get("lang") if pr.get("lang") in langs else "English"}], "Save profile", "/api/profile", title="Your details"),
               B.form("pp", [{"name": "email_alerts", "label": "E-mail me Critical alerts", "type": "select", "options": ["on", "off"], "value": "on" if pr.get("email_alerts") else "off"}, {"name": "daily_digest", "label": "Daily digest with the executive PDF", "type": "select", "options": ["off", "on"], "value": "on" if pr.get("daily_digest") else "off"}], "Save preferences", "/api/profile/prefs", title="Notifications", sub="The digest is e-mailed once a day to " + str(p.get("email")) + " (needs e-mail configured)." ))], tabs, live=0)

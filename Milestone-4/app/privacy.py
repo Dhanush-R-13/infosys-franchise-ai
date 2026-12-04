@@ -49,13 +49,20 @@ def export_subject(key):
     return data
 def erase_subject(key, actor):
     key = str(key).strip(); n = {}
-    with LE._DB_LOCK:
+    # Use the same auth lock as role changes so a concurrent request cannot
+    # demote/delete the final Admin between the guard check and the deletion.
+    import authx
+    with authx._L, LE._DB_LOCK:
         c = LE.conn()
         if "@" in key:
+            if _exists(c, "app_users"):
+                allowed, message = authx.last_admin_removal_allowed(c, key, "deleted")
+                if not allowed:
+                    raise ValueError(message)
             for t in ("user_prefs", "user_scope"):
                 if _exists(c, t): n[t] = c.execute(f"DELETE FROM {t} WHERE email=?", (key,)).rowcount
-            if _exists(c, "app_users"): n["app_users"] = c.execute("DELETE FROM app_users WHERE email=?", (key,)).rowcount
-            if _exists(c, "users"): n["users"] = c.execute("DELETE FROM users WHERE email=?", (key,)).rowcount
+            if _exists(c, "app_users"): n["app_users"] = c.execute("DELETE FROM app_users WHERE lower(email)=lower(?)", (key,)).rowcount
+            if _exists(c, "users"): n["users"] = c.execute("DELETE FROM users WHERE lower(email)=lower(?)", (key,)).rowcount
             n["audit_log"] = c.execute("UPDATE audit_log SET actor=? WHERE actor=?", (_hash(key), key)).rowcount
         else:
             if _exists(c, "staff"): n["staff"] = c.execute("UPDATE staff SET name='Erased', salary=NULL, age=NULL WHERE staff_id=?", (key,)).rowcount

@@ -1,9 +1,14 @@
+.git
 .env
-    .git
-    __pycache__/
-    *.pyc
-    *.ipynb
-    build.log
-    notebook_data/
-    notebook_hf_cache/
-    
+.venv
+__pycache__
+*.py[cod]
+*.db
+*.db-shm
+*.db-wal
+runtime_data
+app/runtime_data
+.pytest_cache
+.mypy_cache
+*.log
+*.bak

@@ -21,6 +21,17 @@ function mount(b,key){const f=R[b.t];if(!f){return{el:h("div",{class:"card"},"Un
 function mountList(parent,blocks,key){const hs=blocks.map((b,i)=>mount(b,key+"/"+i));hs.forEach(x=>parent.append(x.el));return hs}
 function updList(parent,hs,blocks,key){if(hs.length!==blocks.length||hs.some((x,i)=>x.t!==blocks[i].t||x.k!==(blocks[i].key||blocks[i].id||""))){parent.replaceChildren();return mountList(parent,blocks,key)}hs.forEach((x,i)=>x.update(blocks[i]));return hs}
 const R={};
+const initials=s=>{const p=String(s||"U").trim().split(/[\s@._-]+/).filter(Boolean);return((p[0]||"U")[0]+(p[1]?p[1][0]:"")).toUpperCase()};
+function avatarEl(u,sz=34){const el=h("span",{class:"uav",style:`width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.38)}px`});const set=()=>{el.replaceChildren(u&&u.avatar?h("img",{src:u.avatar,alt:u.username||"Profile"}):h("span",null,initials(u&&(u.username||u.email))))};set();el._refresh=set;return el}
+R.avatar=b=>{const el=h("div",{class:"card avcard"});let cur={...b,avatar:S.me&&S.me.user?S.me.user.avatar:b.avatar};const inp=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp,image/gif",style:"display:none"});
+ const av=h("div",{class:"avwrap"}),meta=h("div",{class:"avmeta"}),acts=h("div",{class:"avacts"});
+ const syncAll=()=>{if(S.me&&S.me.user)S.me.user.avatar=cur.avatar;document.querySelectorAll(".uav").forEach(x=>x._refresh&&x._refresh())};
+ const draw=()=>{av.replaceChildren(avatarEl(cur,76));meta.replaceChildren(h("div",{class:"avname"},cur.username||cur.email,h("span",{class:"pill",style:"color:var(--pri2);border-color:#cfd5ff;background:var(--pri-bg);margin-left:8px"},cur.role||"User")),h("div",{class:"sub",style:"margin:2px 0 4px"},cur.email||""),h("div",{class:"sub",style:"margin:0;font-size:11.5px"},"PNG, JPG, or WebP · Max 2 MB · Square photo recommended"));
+  const up=h("button",{class:"btn primary sm",type:"button",onclick:()=>inp.click()},cur.avatar?"Change photo":"Upload photo");
+  const rm=cur.avatar?h("button",{class:"btn ghost sm",type:"button",onclick:async()=>{rm.disabled=true;const r=await api("/api/profile/avatar",{json:{remove:true}});rm.disabled=false;toast(r.msg,!r.ok);if(r.ok){cur.avatar="";syncAll();draw()}}},"Remove"):null;
+  acts.replaceChildren(...[up,rm].filter(Boolean))};
+ inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;if(f.size>2*1024*1024){toast("Image must be 2 MB or smaller.",true);inp.value="";return}const fd=new FormData();fd.append("file",f);const r=await fetch("/api/profile/avatar",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json().catch(()=>({ok:false,msg:"Upload failed"}));toast(d.msg,!d.ok);if(d.ok){cur.avatar=d.avatar||"";syncAll();draw()}inp.value=""};
+ el.append(av,meta,acts,inp);draw();return{el,update:nb=>{cur={...nb,avatar:S.me&&S.me.user?S.me.user.avatar:nb.avatar};draw()}}};
 R.kpis=b=>{const el=h("div",{class:"kpis"});const up=b=>{el.replaceChildren(...b.items.map(i=>h("div",{class:"kpi "+(i.tone||"")},h("div",{class:"l"},i.label),h("div",{class:"v"},typeof i.value==="number"?fmt.num(i.value):i.value),i.sub?h("div",{class:"s"},i.sub):null)))};up(b);return{el,update:up}};
 R.callout=b=>{const el=h("div");const up=b=>{el.className="callout "+(b.tone||"info");el.replaceChildren(h("div",null,b.title?h("b",null,b.title+" "):null,h("span",{html:md(b.text)})))};up(b);return{el,update:up}};
 R.md=b=>{const el=h("div",{class:"md"});const up=b=>el.innerHTML=md(b.text);up(b);return{el,update:up}};
@@ -42,6 +53,66 @@ R.table=b=>{const el=h("div"),title=h("h3",{style:"margin:0 0 6px;font-size:13.5
     return h("td",{title:typeof v==="string"&&v.length>40?v:null},n)}));if(b.open)tr.onclick=()=>UI.openEntity(r[b.open.col]);return tr});
   const sc=box.scrollTop;box.replaceChildren(h("table",null,h("thead",null,th),h("tbody",null,...tb)));box.scrollTop=sc;if(!rows.length)box.append(h("div",{class:"sub",style:"padding:12px"},"No rows."))};
  draw();return{el,update:nb=>{cur=nb;draw()}}};
+R.user_admin=b=>{
+ const el=h("div",{class:"ua-page"});
+ const create=h("section",{class:"ua-panel ua-create"});
+ const createHead=h("div",{class:"ua-panel-head"},h("div",null,h("h3",null,"Create New User"),h("div",{class:"ua-sub"},"Create an account and assign its initial access role.")));
+ const form=h("form",{class:"ua-create-form"});
+ const email=h("input",{type:"email",required:true,placeholder:"name@example.com",autocomplete:"off"});
+ const username=h("input",{required:true,placeholder:"Username",autocomplete:"off"});
+ const password=h("input",{type:"password",required:true,minlength:8,placeholder:"At least 8 characters",autocomplete:"new-password"});
+ const role=h("select",{},...(b.roles||[]).map(x=>h("option",{value:x,selected:x==="Staff"||(!b.roles.includes("Staff")&&x===b.roles[b.roles.length-1])},x)));
+ const field=(label,input)=>h("label",{class:"ua-field"},h("span",null,label),input);
+ const add=h("button",{class:"btn primary",type:"submit"},"Add User");
+ form.append(field("Email",email),field("Username",username),field("Temporary Password (min 8 chars)",password),field("Role",role),h("div",{class:"ua-add-wrap"},add));
+ form.addEventListener("submit",async e=>{e.preventDefault();const pw=password.value;if(pw.length<8||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw)){toast("Temporary password must be at least 8 characters and contain a letter and a number.",true);return}
+   add.disabled=true;add.textContent="Creating…";const r=await api("/api/user/invite",{json:{email:email.value.trim(),username:username.value.trim(),password:pw,role:role.value}});toast(r.msg||"Request failed",!r.ok);add.disabled=false;add.textContent="Add User";if(r.ok){form.reset();if(role.options.length)role.value=(b.roles||[]).includes("Staff")?"Staff":b.roles[b.roles.length-1];reloadPage(true)}});
+ create.append(createHead,form);
+ const manage=h("section",{class:"ua-panel ua-manage"});
+ const mh=h("div",{class:"ua-panel-head"},h("div",null,h("h3",null,"Manage Accounts"),h("div",{class:"ua-sub"},"Search by username or email. Review each account and perform actions directly from its row.")));
+ const tools=h("div",{class:"ua-tools"}),search=h("input",{class:"ua-search",placeholder:"Search by username or email…"}),count=h("span",{class:"ua-count"});tools.append(search,count);
+ const wrap=h("div",{class:"ua-table-wrap"});manage.append(mh,tools,wrap);
+ const warning=h("div",{class:"ua-guard"},"Admin protection: the last remaining Admin account cannot be demoted or deleted. Promote another account to Admin first.");
+ el.append(create,manage,warning);
+ let current=b;
+ const action=async(btn,path,payload,confirmText)=>{if(confirmText&&!confirm(confirmText))return;btn.disabled=true;const old=btn.textContent;btn.textContent="Working…";const r=await api(path,{json:payload});toast(r.msg|| (r.ok?"Done":"Action failed"),!r.ok);btn.disabled=false;btn.textContent=old;if(r.ok)reloadPage(true)};
+ const draw=()=>{
+  const q=search.value.trim().toLowerCase();const rows=(current.rows||[]).filter(r=>!q||String(r.username||"").toLowerCase().includes(q)||String(r.email||"").toLowerCase().includes(q));
+  const admins=(current.rows||[]).filter(r=>r.role==="Admin").length;
+  count.textContent=`Showing ${rows.length} of ${(current.rows||[]).length} accounts`;
+  const table=h("table",{class:"ua-table"});
+  table.append(h("thead",null,h("tr",null,...["Username","Role","Outlet","Status","Perform actions"].map(x=>h("th",null,x)))));
+  const body=h("tbody");
+  rows.forEach(r=>{
+   const self=!!(S.me&&S.me.user&&String(S.me.user.email||"").toLowerCase()===String(r.email||"").toLowerCase());
+   const lastAdmin=r.role==="Admin"&&admins<=1;
+   const tr=h("tr");
+   tr.append(h("td",{class:"ua-user-cell"},h("b",null,r.username||"—"),h("small",null,r.email||"")));
+   tr.append(h("td",null,h("span",{class:"ua-role"},r.role||"—")));
+   tr.append(h("td",{class:"ua-outlet-cell"},r.outlet||"—"));
+   const isLocked=String(r.status||"").toLowerCase()==="locked";
+   tr.append(h("td",null,h("span",{class:"ua-status "+(isLocked?"locked":"active")},isLocked?"Locked":"Active")));
+   const actions=h("div",{class:"ua-actions"});
+   const lock=h("button",{class:"btn sm "+(isLocked?"ok":"danger"),disabled:self,title:self?"You cannot lock your own active session":"" ,onclick:()=>action(lock,"/api/user/deactivate",{email:r.email,on:isLocked?"Reactivate":"Deactivate"},`${isLocked?"Unlock":"Lock"} ${r.username}?`)},isLocked?"Unlock":"Lock");
+   const roleSel=h("select",{class:"in ua-role-select",disabled:lastAdmin,title:lastAdmin?"Promote another account to Admin before changing this role":""},...(current.roles||[]).map(x=>h("option",{value:x,selected:x===r.role},x)));
+   const upd=h("button",{class:"btn sm",disabled:lastAdmin||roleSel.value===r.role,onclick:()=>action(upd,"/api/user/role",{email:r.email,role:roleSel.value},`Change ${r.username}'s role to ${roleSel.value}?` )},"Update role");
+   roleSel.addEventListener("change",()=>{upd.disabled=lastAdmin||roleSel.value===r.role});
+   actions.append(lock,roleSel,upd);
+   if((current.outlets||[]).length){
+    const outletSel=h("select",{class:"in ua-outlet-select"},...current.outlets.map(x=>h("option",{value:x,selected:x===(r.outlet||"")},x)));
+    const assign=h("button",{class:"btn sm ghost",disabled:!current.outlets.includes(r.outlet),onclick:()=>action(assign,"/api/user/scope",{email:r.email,outlet:outletSel.value},`Assign ${outletSel.value} to ${r.username}?`)},"Assign outlet");
+    outletSel.addEventListener("change",()=>{assign.disabled=outletSel.value===(r.outlet||"")});
+    actions.append(outletSel,assign);
+   }
+   const del=h("button",{class:"btn sm danger",disabled:lastAdmin,title:lastAdmin?"The last Admin account is protected":"Delete this account",onclick:()=>action(del,"/api/gov/dsar",{subject:r.email,action:"erase"},`Permanently erase ${r.username} (${r.email}) and remove its account access?`)},"Delete");
+   actions.append(del);tr.append(h("td",{class:"ua-actions-cell"},actions));body.append(tr);
+  });
+  if(!rows.length)body.append(h("tr",null,h("td",{colspan:5,class:"ua-empty"},"No matching accounts.")));
+  table.append(body);wrap.replaceChildren(table);
+ };
+ search.addEventListener("input",draw);draw();
+ return{el,update:nb=>{current=nb;draw()}};
+};
 R.tickets=b=>{const el=h("div"),st={f:"all",open:new Set()};let cur=b;const body=h("div"),fl=h("div",{class:"filters"});el.append(h("h3",{style:"margin:0 0 6px;font-size:13.5px"},b.title||"Tickets"),h("div",{class:"sub"},b.sub||""),fl,body);
  const act=async(id,a,json)=>{const r=await api(`/api/ticket/${id}/${a}`,{json:json||{}});toast(r.msg,!r.ok);if(document.activeElement)document.activeElement.blur();st.sig=null;reloadPage(true)};
  const draw=()=>{const items=cur.items;st.sig=JSON.stringify(items)+st.f+[...st.open];const cnt=k=>k==="all"?items.length:k==="proposed"?items.filter(i=>i.status==="proposed").length:k==="overdue"?items.filter(i=>i.overdue).length:items.filter(i=>i.sev===k).length;
@@ -128,19 +199,19 @@ R.chat=b=>{let cid=null,hist=[],sid="s"+Math.random().toString(36).slice(2,10),q
  const saveChat=async()=>{const r=await api("/api/chats/save",{json:{id:cid,msgs:hist}});if(r.id){cid=r.id;listChats()}};
  listChats().then(cs=>{if(cs&&cs.length&&!hist.length)openChat(cs[0].id);else welcome()});
  const send=async q=>{q=q.trim();if(!q)return;inp.value="";dl.replaceChildren();qh.push(q);qi=-1;hist.push({role:"user",text:q});msgs.append(h("div",{class:"m u"},q));
-  const a=h("div",{class:"m a"}),stg=h("div"),tr=h("div"),out=h("div",{class:"md"}),ch=h("div"),foot=h("div");a.append(stg,tr,out,ch,foot);msgs.append(a);let acc="",base="";const sc=()=>{msgs.lastChild.scrollIntoView({block:"nearest"})};
-  await sse("/api/copilot",{q,lang:S.lang,sid},ev=>{
-   if(ev.ev==="stage"){stg.append(h("div",{class:"st"},ev.text))}
+  const a=h("div",{class:"m a"}),stg=h("div"),tr=h("div"),think=h("div",{class:"thinking"},h("span",{class:"dots"},h("i"),h("i"),h("i")),h("span",{class:"think-txt"},"Thinking…")),out=h("div",{class:"md"}),ch=h("div"),foot=h("div");a.append(stg,tr,think,out,ch,foot);msgs.append(a);let acc="",base="";const sc=()=>{msgs.lastChild.scrollIntoView({block:"nearest"})};sc();
+  try{await sse("/api/copilot",{q,lang:S.lang,sid},ev=>{
+   if(ev.ev==="stage"){stg.append(h("div",{class:"st"},ev.text));const tt=think.querySelector(".think-txt");if(tt&&/generating|writing|translating|running/i.test(ev.text))tt.textContent=ev.text}
    else if(ev.ev==="note")stg.append(h("div",{class:"st"},"✎ "+ev.text));
    else if(ev.ev==="cites"){const d=h("details",{class:"cites"},h("summary",null,`Sources (${ev.rows.length})`),...ev.rows.map(r=>h("div",{class:"st",title:r.text},h("b",null,`[${r.n}] `),`${r.title} · ${r.source} · ${r.why||r.score}`)));stg.append(d)}
    else if(ev.ev==="trace"){tr.replaceChildren(h("div",{class:"tbl",style:"margin:6px 0"},h("table",null,h("tbody",null,...ev.rows.map(r=>h("tr",null,h("td",null,r.agent),h("td",null,h("span",{class:"pill",style:`color:${tone(r.risk)};border-color:${tone(r.risk)}55`},r.risk)),h("td",{style:"white-space:normal"},r.finding)))))))}
-   else if(ev.ev==="partial"){base=ev.text;out.innerHTML=md(base)}
+   else if(ev.ev==="partial"){base=ev.text;out.innerHTML=md(base);const tt=think.querySelector(".think-txt");if(tt)tt.textContent="Refining answer…"}
    else if(ev.ev==="draft"){if(!acc&&!base)out.innerHTML=md(ev.text)}
-   else if(ev.ev==="tok"){acc+=ev.text;out.innerHTML=md(base?base+"\n\n"+acc:acc)}
+   else if(ev.ev==="tok"){think.remove();acc+=ev.text;out.innerHTML=md(base?base+"\n\n"+acc:acc)}
    else if(ev.ev==="layers"){const f=(ok,t,tip)=>h("span",{class:"chip",style:"cursor:default;margin-right:4px;"+(ok?"":"opacity:.55"),title:tip||""},(ok?"✓ ":"✗ ")+t);stg.append(h("div",{class:"filters",style:"margin:4px 0"},f(ev.sql,"SQL"),f(ev.agents>0,"Agents"+(ev.agents?" "+ev.agents:""),"Findings of the latest agent cycle"),f(ev.rag>0||ev.kb_hit,"RAG"+(ev.rag?" "+ev.rag:""),ev.drive?"Google Drive knowledge connected":"Google Drive not mounted: only the built-in knowledge pack"),f(ev.llm,"LLM",ev.llm?"":"LLM state: "+ev.llm_state)))}
    else if(ev.ev==="chart"){const c=R.chart(ev.block);ch.append(c.el||c)}
-   else if(ev.ev==="final"){out.innerHTML=md(ev.text);const m={role:"assistant",text:ev.text,en:ev.en,lang:ev.lang,sql:ev.sql,csv:ev.csv,sid};hist.push(m);saveChat();enToggle(m,out,stg);const sb=sqlBox(ev.sql);if(sb)foot.append(sb);foot.append(h("div",{class:"st"},`${ev.rows>0?ev.rows+" rows · ":""}done in ${(ev.ms/1000).toFixed(1)}s`+(ev.tok_s?` · ${ev.tok_s} tok/s`:"")),tools(m,q));if(ev.sugg&&ev.sugg.length)foot.append(chipRow(ev.sugg))}
-   sc()})};
+   else if(ev.ev==="final"){think.remove();out.innerHTML=md(ev.text);const m={role:"assistant",text:ev.text,en:ev.en,lang:ev.lang,sql:ev.sql,csv:ev.csv,sid};hist.push(m);saveChat();enToggle(m,out,stg);const sb=sqlBox(ev.sql);if(sb)foot.append(sb);foot.append(h("div",{class:"st"},`${ev.rows>0?ev.rows+" rows · ":""}done in ${(ev.ms/1000).toFixed(1)}s`+(ev.tok_s?` · ${ev.tok_s} tok/s`:"")),tools(m,q));if(ev.sugg&&ev.sugg.length)foot.append(chipRow(ev.sugg))}
+   sc()})}finally{think.remove()}};
  el.append(h("div",{style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},h("button",{class:"btn sm",onclick:newChat},"+ New chat"),hsel,h("button",{class:"btn sm ghost",onclick:delChat,title:"Delete this chat"},"Delete"),h("b",{style:"margin-left:8px"},"Answer language"),lang,h("span",{class:"sub",style:"margin:0"},"NLLB-200 translates in and out · ↑ recalls your last questions")),msgs,h("div",{class:"cin"},inp,dl,(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;const VL={Hindi:"hi-IN",Tamil:"ta-IN",Telugu:"te-IN",Kannada:"kn-IN",Malayalam:"ml-IN",Bengali:"bn-IN",Gujarati:"gu-IN",Marathi:"mr-IN",Punjabi:"pa-IN",Urdu:"ur-IN",Arabic:"ar-SA",French:"fr-FR",German:"de-DE",Spanish:"es-ES",Portuguese:"pt-PT",Chinese:"zh-CN",Japanese:"ja-JP",Korean:"ko-KR",Russian:"ru-RU",Indonesian:"id-ID",Turkish:"tr-TR",Italian:"it-IT",Dutch:"nl-NL",Thai:"th-TH",Vietnamese:"vi-VN"};let rec=null;const mic=h("button",{class:"btn",title:"Speak your question (browser speech recognition)",onclick:()=>{if(rec){rec.stop();return}rec=new SR();const k=Object.keys(VL).find(x=>S.lang.startsWith(x));rec.lang=k?VL[k]:"en-IN";rec.interimResults=true;rec.onresult=e=>{inp.value=[...e.results].map(r=>r[0].transcript).join(" ")};rec.onend=()=>{rec=null;mic.textContent="🎤";if(inp.value.trim())send(inp.value)};mic.textContent="⏺";try{rec.start()}catch(e){rec=null;mic.textContent="🎤"}}},"🎤");return mic})(),h("button",{class:"btn primary",onclick:()=>send(inp.value)},"Ask")));return{el,update(){}}};
 
 
@@ -189,22 +260,24 @@ async function render(){const app=$("#app");if(S.es){S.es.close();S.es=null}
  const pub=await api("/api/public");S.pub=pub;
  if(!S.me){const m=await api("/api/me");if(m.user)S.me=m}
  if(!S.me)return authView(pub);
- app.replaceChildren(h("div",{class:"side"},h("div",{class:"brand"},h("i",null,icon("radar")),h("div",null,S.me.name,h("small",null,S.me.user.role+" · "+S.me.user.email))),h("div",{class:"ksearch",onclick:()=>UI.palette()},"Search or ask…",h("kbd",null,"Ctrl K")),h("div",{id:"nav"}),h("div",{class:"sp"}),h("div",{class:"foot sub",style:"padding:8px"},h("button",{class:"btn sm",onclick:()=>UI.logout()},"Sign out"))),
+ app.replaceChildren(h("div",{class:"side"},h("div",{class:"brand"},h("i",null,icon("radar")),h("div",null,S.me.name,h("small",null,S.me.user.role+" · "+S.me.user.email))),h("div",{class:"ksearch",onclick:()=>UI.palette()},"Search or ask…",h("kbd",null,"Ctrl K")),h("div",{id:"nav"}),h("div",{class:"sp"}),h("div",{class:"foot"},h("div",{class:"uinfo",onclick:()=>UI.go("profile"),title:"Open My profile"},avatarEl(S.me.user,32),h("div",{class:"umeta"},h("b",null,S.me.user.username||S.me.user.email),h("small",null,S.me.user.role))),h("button",{class:"btn sm ghost",onclick:()=>UI.logout()},"Sign out"))),
   h("div",{class:"main"},h("div",{id:"warn",class:"warnbar",style:"display:none"},"No CUDA GPU detected: models run on CPU and will be slow. In Colab choose Runtime → Change runtime type → T4 GPU, then restart."),
-   h("div",{class:"top"},h("div",null,h("h1",{id:"ttl"}),h("div",{class:"sub",id:"sub"})),h("div",{class:"sp"}),h("div",{id:"acts",style:"display:flex;gap:8px"}),h("span",{class:"chip",id:"hl"},"connecting…"),h("span",{class:"chip",id:"gpu"}),h("span",{class:"chip",id:"ist",title:"India Standard Time"}),(()=>{const s=h("select",{class:"in",style:"width:auto;padding:4px 8px",onchange:()=>{S.lang=s.value;localStorage.setItem("lang",S.lang);loadPage(false)}},...S.me.langs.map(l=>h("option",{value:l,selected:l===S.lang},l)));return s})()),
+   h("div",{class:"top"},h("div",null,h("h1",{id:"ttl"}),h("div",{class:"sub",id:"sub"})),h("div",{class:"sp"}),h("div",{id:"acts",style:"display:flex;gap:8px"}),h("span",{class:"chip",id:"hl"},"connecting…"),h("span",{class:"chip",id:"gpu"}),h("span",{class:"chip",id:"ist",title:"India Standard Time"}),(()=>{const s=h("select",{class:"in",style:"width:auto;padding:4px 8px",onchange:()=>{S.lang=s.value;localStorage.setItem("lang",S.lang);loadPage(false)}},...S.me.langs.map(l=>h("option",{value:l,selected:l===S.lang},l)));return s})(),h("button",{class:"avbtn",title:"My profile",onclick:()=>UI.go("profile")},avatarEl(S.me.user,30))),
    h("div",{class:"content"},h("div",{class:"tabs",id:"tabs"}),h("div",{id:"pg"},h("div",{class:"blocks",id:"blocks"})))));
 
  renderNav();const hs=(location.hash||"").slice(1).split(":");const ok=S.me.menu.find(m=>m.id===hs[0]);S.page=ok?hs[0]:S.me.menu[0].id;S.tab=ok&&hs[1]||null;S.params={};
  loadPage(false);openStream();api("/api/pulse").then(p=>{if(!p.error){S.pulse=p;updBadges()}})}
-function authView(pub){const app=$("#app");let mode="login";const box=h("div",{class:"card auth"});app.replaceChildren(h("div",{class:"login"},h("div",{class:"lp"},h("h2",null,pub.name),h("p",null,"Agents watch your data, raise tickets, and wait for a human to approve anything that matters."),h("ul",null,h("li",null,"Live agents, simulators and a digital twin"),h("li",null,"Hybrid RAG with citations over your policies and live data"),h("li",null,"37 languages, translated on the GPU with NLLB-200"),h("li",null,"Role-based access and a full audit trail"))),box));
- const draw=()=>{const err=h("div",{class:"sub",style:"color:#e5484d;min-height:18px"});const F={};const fld=(k,l,t="text",o)=>{const w=h("div",{class:"fld"},h("label",null,l));F[k]=o?h("select",null,...o.map(x=>h("option",{value:x},x))):h("input",{type:t,autocomplete:"off"});w.append(F[k]);return w};
+function authView(pub){const app=$("#app");let mode="login";const box=h("div",{class:"card auth"});app.replaceChildren(h("div",{class:"login"},h("div",{class:"lp"},h("div",{class:"lp-badge"},icon("radar"),h("span",null,"Enterprise Agentic AI")),h("h2",null,pub.name),h("p",null,"Agents watch your data, raise tickets, and wait for a human to approve anything that matters."),h("ul",null,h("li",null,"Live agents, simulators and a digital twin"),h("li",null,"Hybrid RAG with citations over your policies and live data"),h("li",null,"37 languages, translated on the GPU with NLLB-200"),h("li",null,"Role-based access and a full audit trail"))),h("div",{class:"authwrap"},box)));
+ const draw=()=>{const err=h("div",{class:"sub",style:"color:#e5484d;min-height:18px;margin-bottom:6px"});const F={};const fld=(k,l,t="text",o)=>{const w=h("div",{class:"fld"},h("label",null,l));F[k]=o?h("select",null,...o.map(x=>h("option",{value:x},x))):h("input",{type:t,autocomplete:"off"});w.append(F[k]);return w};
   let fields,btn,go;
-  if(mode==="login"){fields=[fld("login","Email or username"),fld("pw","Password","password")];btn="Sign in";go=async()=>{const r=await api("/api/login",{json:{login:F.login.value,password:F.pw.value}});if(!r.ok){err.textContent=r.msg;return}S.me=null;render()}}
-  else if(mode==="register"){fields=[fld("u","Username"),fld("e","Email","email"),fld("pw","Password","password"),fld("role","Role",0,["Customer","Staff"]),fld("sq","Security question",0,pub.questions),fld("sa","Answer")];btn="Create account";if(pub.email_enabled){fields.push(fld("otp","6-digit code from your e-mail"),h("button",{class:"btn sm",type:"button",onclick:async()=>{const r=await api("/api/otp",{json:{email:F.e.value,purpose:"register"}});err.textContent=r.msg;err.style.color=r.ok?"#12a594":"#e5484d"}},"E-mail me a code"))}go=async()=>{const r=await api("/api/register",{json:{username:F.u.value,email:F.e.value,password:F.pw.value,role:F.role.value,sq:F.sq.value,sa:F.sa.value,otp:F.otp?F.otp.value:""}});err.textContent=r.msg;err.style.color=r.ok?"#12a594":"#e5484d";if(r.ok)setTimeout(()=>{mode="login";draw()},900)}}
-  else{fields=[fld("e","Email"),fld("sa","Answer to your security question"),fld("pw","New password","password")];const q=h("div",{class:"sub"});F.e.addEventListener("change",async()=>{q.textContent=(await api("/api/question?email="+encodeURIComponent(F.e.value))).q||""});fields.splice(1,0,q);if(pub.email_enabled){fields.push(fld("otp","or the 6-digit code from your e-mail"),h("button",{class:"btn sm",type:"button",onclick:async()=>{const r=await api("/api/otp",{json:{email:F.e.value,purpose:"reset"}});err.textContent=r.msg;err.style.color=r.ok?"#12a594":"#e5484d"}},"E-mail me a code"))}btn="Reset password";go=async()=>{const r=await api("/api/reset",{json:{email:F.e.value,answer:F.sa.value,password:F.pw.value,otp:F.otp?F.otp.value:""}});err.textContent=r.msg;err.style.color=r.ok?"#12a594":"#e5484d"}}
-  const stage=pub.stage!=="ready"?h("div",{class:"callout info"},h("div",{class:"spin",style:"margin:0;width:18px;height:18px"}),"Starting up: "+pub.stage+" (you can sign in already)"):null;
-  box.replaceChildren(h("h1",null,pub.name),h("div",{class:"sub"},"Agentic operations platform · every action is audited"),stage,...fields,err,h("div",{style:"display:flex;gap:8px;align-items:center"},h("button",{class:"btn primary",onclick:go},btn),h("span",{class:"sp"}),mode!=="login"?h("a",{href:"#",onclick:e=>{e.preventDefault();mode="login";draw()}},"Back to sign in"):[h("a",{href:"#",onclick:e=>{e.preventDefault();mode="register";draw()}},"Register"),h("span",null," · "),h("a",{href:"#",onclick:e=>{e.preventDefault();mode="reset";draw()}},"Forgot password")]),
-   mode==="login"&&pub.demo.length?h("div",{class:"demo"},h("span",{class:"sub",style:"width:100%"},"Demo accounts (click to fill)"),...pub.demo.map(d=>h("span",{class:"chip",onclick:()=>{F.login.value=d.email;F.pw.value=d.pw}},d.role))):null);box.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")go()}))};draw()}
+  if(mode==="login"){fields=[fld("login","Email or username"),fld("pw","Password","password")];btn="Sign in";go=async()=>{const r=await api("/api/login",{json:{login:F.login.value,password:F.pw.value}});if(!r.ok){err.textContent=r.msg||"Sign in failed";return}S.me=null;render()}}
+  else if(mode==="register"){fields=[fld("u","Username"),fld("e","Email","email"),fld("pw","Password","password"),fld("role","Role",0,["Customer","Staff"]),fld("sq","Security question",0,pub.questions),fld("sa","Answer")];btn="Create account";if(pub.email_enabled){fields.push(fld("otp","6-digit code from your e-mail"),h("button",{class:"btn sm",type:"button",onclick:async()=>{const r=await api("/api/otp",{json:{email:F.e.value,purpose:"register"}});err.textContent=r.msg||"";err.style.color=r.ok?"#12a594":"#e5484d"}},"E-mail me a code"))}go=async()=>{const r=await api("/api/register",{json:{username:F.u.value,email:F.e.value,password:F.pw.value,role:F.role.value,sq:F.sq.value,sa:F.sa.value,otp:F.otp?F.otp.value:""}});err.textContent=r.msg||"";err.style.color=r.ok?"#12a594":"#e5484d";if(r.ok)setTimeout(()=>{mode="login";draw()},900)}}
+  else{fields=[fld("e","Email"),fld("sa","Answer to your security question"),fld("pw","New password","password")];const q=h("div",{class:"sub",style:"margin:-4px 0 10px"});F.e.addEventListener("change",async()=>{const res=await api("/api/question?email="+encodeURIComponent(F.e.value));q.textContent=res&&res.q?res.q:""});fields.splice(1,0,q);if(pub.email_enabled){fields.push(fld("otp","or the 6-digit code from your e-mail"),h("button",{class:"btn sm",type:"button",onclick:async()=>{const r=await api("/api/otp",{json:{email:F.e.value,purpose:"reset"}});err.textContent=r.msg||"";err.style.color=r.ok?"#12a594":"#e5484d"}},"E-mail me a code"))}btn="Reset password";go=async()=>{const r=await api("/api/reset",{json:{email:F.e.value,answer:F.sa.value,password:F.pw.value,otp:F.otp?F.otp.value:""}});err.textContent=r.msg||"";err.style.color=r.ok?"#12a594":"#e5484d"}}
+  const stage=pub.stage&&pub.stage!=="ready"?h("div",{class:"callout info",style:"margin-bottom:12px"},h("div",{class:"spin",style:"margin:0;width:18px;height:18px"}),"Starting up: "+pub.stage+" (you can sign in already)"):null;
+  const sw=h("div",{class:"authtabs"},...[["login","Sign in"],["register","Register"],["reset","Forgot password"]].map(([m,lbl])=>h("button",{type:"button",class:"authtab"+(mode===m?" on":""),onclick:()=>{mode=m;draw()}},lbl)));
+  const demo=mode==="login"&&pub.demo&&pub.demo.length?h("div",{class:"demo"},h("span",{class:"sub",style:"width:100%;margin-bottom:4px"},"Demo accounts (click to fill)"),...pub.demo.map(d=>h("span",{class:"chip",onclick:()=>{F.login.value=d.email;F.pw.value=d.pw}},d.role))):null;
+  box.replaceChildren(...[h("div",{class:"authhead"},h("i",{class:"authlogo"},icon("radar")),h("div",null,h("h1",null,pub.name),h("div",{class:"sub",style:"margin:0"},"Agentic operations platform · every action is audited"))),sw,stage,...fields,err,h("button",{class:"btn primary",style:"width:100%;padding:10px 14px;font-size:14px",onclick:go},btn),demo].filter(Boolean));
+  box.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")go()}))};draw()}
 window.UI=UI;render();
 
 ;(()=>{const f=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:true});const t=()=>{const e=document.getElementById("ist");if(e)e.textContent="🕐 "+f.format(new Date())+" IST"};t();setInterval(t,1000)})();

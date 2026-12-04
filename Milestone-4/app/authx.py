@@ -17,7 +17,10 @@ def check_pw(pw, h):
     except Exception: return False
 def init():
     with _L, _c() as c:
-        c.execute("CREATE TABLE IF NOT EXISTS app_users(email TEXT PRIMARY KEY, username TEXT UNIQUE, pw TEXT, role TEXT, sq TEXT, sa TEXT, failed INT DEFAULT 0, lock_until TEXT, status TEXT DEFAULT 'active', created TEXT, last_login TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS app_users(email TEXT PRIMARY KEY, username TEXT UNIQUE, pw TEXT, role TEXT, sq TEXT, sa TEXT, failed INT DEFAULT 0, lock_until TEXT, status TEXT DEFAULT 'active', created TEXT, last_login TEXT, avatar TEXT)")
+        cols = {r[1] for r in c.execute("PRAGMA table_info(app_users)").fetchall()}
+        if "avatar" not in cols:
+            c.execute("ALTER TABLE app_users ADD COLUMN avatar TEXT")
 
         def add(u, e, r, pw):
             # A restored database may already contain this username under a
@@ -73,8 +76,44 @@ def reset(email, answer, new_pw):
         c.execute("UPDATE app_users SET pw=?, failed=0, lock_until=NULL, status='active' WHERE lower(email)=?", (hash_pw(new_pw), email.lower().strip())); return True, "Password reset. Sign in."
 def users():
     with _c() as c: return [dict(r) for r in c.execute("SELECT email, username, role, status, failed, last_login, created FROM app_users ORDER BY created")]
+def last_admin_removal_allowed(conn, email, action="removed"):
+    """Return whether this account can lose Admin status or be erased.
+
+    The invariant is that at least one account must retain the Admin role.
+    Count all Admin accounts, including locked accounts, so a temporarily
+    locked administrator does not make the platform's only admin erasable.
+    """
+    target = conn.execute(
+        "SELECT role FROM app_users WHERE lower(email)=lower(?)", (str(email).strip(),)
+    ).fetchone()
+    if not target:
+        return True, ""
+    target_role = target["role"] if isinstance(target, sqlite3.Row) else target[0]
+    if target_role != "Admin":
+        return True, ""
+    count = conn.execute(
+        "SELECT COUNT(*) FROM app_users WHERE role='Admin'"
+    ).fetchone()[0]
+    if int(count or 0) <= 1:
+        return False, (
+            f"This is the last remaining Admin account. It cannot be {action}. "
+            "Promote another account to Admin first."
+        )
+    return True, ""
+
 def set_role(email, role):
-    with _L, _c() as c: c.execute("UPDATE app_users SET role=? WHERE email=?", (role, email))
+    """Change a user's role without allowing the last Admin to be demoted."""
+    with _L, _c() as c:
+        target = c.execute(
+            "SELECT email FROM app_users WHERE lower(email)=lower(?)", (str(email).strip(),)
+        ).fetchone()
+        if not target:
+            return False, "User account not found."
+        allowed, message = last_admin_removal_allowed(c, email, "demoted") if role != "Admin" else (True, "")
+        if not allowed:
+            return False, message
+        c.execute("UPDATE app_users SET role=? WHERE lower(email)=lower(?)", (role, str(email).strip()))
+    return True, "Role updated; it applies on the user's next request."
 def unlock(email):
     with _L, _c() as c: c.execute("UPDATE app_users SET status='active', failed=0, lock_until=NULL WHERE email=?", (email,))
 import time as _time
@@ -130,8 +169,21 @@ def register_verified(username, email, pw, role, sq, sa, code):
     return register(username, email, pw, role, sq, sa or "-")
 def profile(email):
     with _c() as c:
-        r = c.execute("SELECT email, username, role, created, last_login FROM app_users WHERE lower(email)=?", (email.lower(),)).fetchone(); p = c.execute("SELECT * FROM user_prefs WHERE email=?", (email.lower(),)).fetchone()
+        r = c.execute("SELECT email, username, role, created, last_login, avatar FROM app_users WHERE lower(email)=?", (email.lower(),)).fetchone(); p = c.execute("SELECT * FROM user_prefs WHERE email=?", (email.lower(),)).fetchone()
     d = dict(r) if r else {}; d["prefs"] = dict(p) if p else {"lang": "English", "email_alerts": 0, "daily_digest": 0}; return d
+def get_avatar(email):
+    with _c() as c:
+        r = c.execute("SELECT avatar FROM app_users WHERE lower(email)=?", (email.lower(),)).fetchone()
+    return (r["avatar"] or "") if r else ""
+def set_avatar(email, data_url):
+    val = (data_url or "").strip()
+    if val and not re.match(r"^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$", val):
+        return False, "Unsupported image format. Please upload a PNG, JPG, or WebP image."
+    if len(val) > 600_000:
+        return False, "Image is too large after encoding. Please choose a smaller photo."
+    with _L, _c() as c:
+        c.execute("UPDATE app_users SET avatar=? WHERE lower(email)=?", (val or None, email.lower()))
+    return True, ("Profile photo updated." if val else "Profile photo removed.")
 def set_prefs(email, **kw):
     with _L, _c() as c:
         c.execute("INSERT OR IGNORE INTO user_prefs(email) VALUES(?)", (email.lower(),))
@@ -151,14 +203,21 @@ def change_password(email, old, new):
         r = c.execute("SELECT pw FROM app_users WHERE lower(email)=?", (email.lower(),)).fetchone()
         if not r or not check_pw(old, r["pw"]): return False, "Current password is wrong."
         c.execute("UPDATE app_users SET pw=? WHERE lower(email)=?", (hash_pw(new), email.lower())); return True, "Password changed."
-def invite(email, username, role):
-    """Admin creates an account and e-mails a one-time password (shown to the admin when e-mail is not configured)."""
+def invite(email, username, role, temporary_password=None):
+    """Admin creates an account with a supplied temporary password or a generated one."""
     if role not in ROLES: return False, "Unknown role."
-    email = email.lower().strip(); tmp = "Tmp-" + secrets.token_urlsafe(6)
+    email = (email or "").lower().strip(); username = (username or "").strip()
+    if not email or "@" not in email or not username: return False, "Enter a valid e-mail address and username."
+    if temporary_password:
+        ok_pw, msg_pw = strength(temporary_password)
+        if not ok_pw: return False, msg_pw
+        tmp = temporary_password
+    else:
+        tmp = "Tmp-" + secrets.token_urlsafe(6)
     try:
-        with _L, _c() as c: c.execute("INSERT INTO app_users(email,username,pw,role,sq,sa,created) VALUES(?,?,?,?,?,?,?)", (email, username.strip(), hash_pw(tmp), role, QUESTIONS[0], hashlib.sha256(secrets.token_hex(8).encode()).hexdigest(), now()))
+        with _L, _c() as c: c.execute("INSERT INTO app_users(email,username,pw,role,sq,sa,created) VALUES(?,?,?,?,?,?,?)", (email, username, hash_pw(tmp), role, QUESTIONS[0], hashlib.sha256(secrets.token_hex(8).encode()).hexdigest(), now()))
     except sqlite3.IntegrityError: return False, "An account with this email or user name already exists."
     ok, m = mailer.send(email, "You have been invited", f"An account was created for you as {role}.\nSign in with {email} and the temporary password {tmp}, then change it under My Profile.")
-    return True, (f"Invitation e-mailed to {email}." if ok else f"Account created. E-mail is not configured, so give them this temporary password yourself: {tmp}")
+    return True, (f"Invitation e-mailed to {email}." if ok else f"Account created. E-mail is not configured, so share this temporary password securely: {tmp}")
 def deactivate(email, on=True):
     with _L, _c() as c: c.execute("UPDATE app_users SET status=? WHERE lower(email)=?", ("locked" if on else "active", email.lower()))
