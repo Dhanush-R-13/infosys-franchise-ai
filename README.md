@@ -27,8 +27,7 @@
 - [18. Team and mentor](#18-team-and-mentor)
 - [19. Problems faced and resolutions](#19-problems-faced-and-resolutions)
 - [20. Limitations and future work](#20-limitations-and-future-work)
-- [21. Security, clean notebooks and submission checklist](#21-security-clean-notebooks-and-submission-checklist)
-- [22. Licence](#22-licence)
+- [21. Licence](#22-licence)
 
 ---
 
@@ -779,14 +778,13 @@ The following contribution summary reflects the milestone contribution notes and
 
 | Team member | Role / focus | Contribution |
 |---|---|---|
-| **Dhanush R** | RAG sources, Docker deployment and platform documentation | Added/organised RAG source coverage; worked on Docker packaging, CUDA/GPU deployment, persistent storage, Admin safeguards, Users & access UI refinements and deployment documentation. |
-| **Ajay D** | AI Copilot | Worked on Copilot tuning and answer behaviour. |
-| **Chokkarapuwar Sujal** | Agent simulation and integration | Improved agent simulations and integrated the Milestone-2 work into the combined application. |
-| **Varsha Spoorthi Shree Narravula** | Copilot teaching and domain Q&A | Prepared and taught 50+ questions that the Copilot had previously been unable to answer. |
+| **Dhanush R** | RAG sources, Docker deployment and platform documentation | Added/organised RAG source coverage; worked on Docker packaging, CUDA/GPU deployment, persistent storage, Admin safeguards, and deployment documentation. |
+| **Ajay D** | AI Copilot | Worked on Copilot tuning and answer behaviour | Users & access UI refinement. |
+| **Nishanth** | Agent simulation and integration | Improved agent simulations and integrated the Milestone-2 work into the combined application. |
+| **Mogitha B** | Copilot teaching and domain Q&A | Prepared and taught 200+ questions that the Copilot had previously been unable to answer. | 
+| **Nuthi Sathwika** | UI Enhancement & Presentation |
 
-**Mentor:** `Mohamed Sipli M`
-
-Do not submit the README with the mentor placeholder still present. If the team wants more granular ownership, add a short per-milestone contribution record and ensure that each statement matches the work actually completed.
+| **Mentor** | `Mohamed Sipli M`
 
 ## 19. Problems faced and resolutions
 
@@ -824,58 +822,8 @@ Do not submit the README with the mentor placeholder still present. If the team 
 6. Evaluate a managed relational database and external vector store for multi-user and larger-scale deployments.
 7. Add automated tests, CI workflows, structured monitoring, backup/restore exercises and production security reviews.
 
-## 21. Security, clean notebooks and submission checklist
 
-### 21.1 Never commit secrets or runtime data
-
-Do not commit:
-
-- `.env` files, passwords, access tokens, API keys, JWT secrets, webhook URLs, SMTP credentials or OTPs;
-- `.db`, `.sqlite`, `.sqlite3` files or database backups;
-- downloaded model weights, Hugging Face caches or other large generated model files;
-- personal user records or screenshots containing private account details;
-- private keys, certificates or cloud credentials.
-
-The repository should contain `.env.example` with placeholder/default configuration only. Store actual credentials in the local `.env` or Colab Secrets. Review the staged file list before every push.
-
-### 21.2 Clear notebook outputs
-
-Before committing a notebook, remove execution outputs and any cell content that reveals credentials, tokens, private paths or personal data. From the repository root, use:
-
-```powershell
-jupyter nbconvert --ClearOutputPreprocessor.enabled=True --inplace "path\to\notebook.ipynb"
-```
-
-Review the notebook after clearing. Check that important instructions and source code remain intact and that no secrets were hard-coded into cells.
-
-### 21.3 Review staged files
-
-From the repository root:
-
-```powershell
-git status --short
-git diff --cached --name-only
-```
-
-Search tracked files for common secret patterns before pushing. Manually review every match; do not rely only on `.gitignore`, because a file may already be tracked.
-
-### 21.4 Final pre-evaluation checklist
-
-- [ ] Root `README.md` has no `[CAPTURE]` or `[CONFIRM]` placeholders remaining.
-- [ ] Mentor name and official team member names/roles are confirmed.
-- [ ] Actual screenshots are saved in `screenshots/` using the paths listed above.
-- [ ] Every screenshot is readable, captioned and free of passwords, tokens and private data.
-- [ ] Final slide deck is saved as both `.pptx` and `.pdf` under `presentation/`.
-- [ ] Cleaned notebooks have no outputs containing secrets or personal information.
-- [ ] `taught_questions_expanded.csv` has been imported and the live Teach Copilot count is verified.
-- [ ] Knowledge-base documents and chunk counts are captured from the running app.
-- [ ] Copilot Insights metrics are recorded with denominators and are not described as overall accuracy without a graded test.
-- [ ] Docker Compose, image, GPU and resource-use evidence is captured for the modes actually tested.
-- [ ] `.env`, databases, backups and model caches are not staged.
-- [ ] `Milestone-4` builds and starts from a clean clone using the README commands.
-- [ ] The final changes are pushed to the GitHub `main` branch before the evaluation slot.
-
-## 22. Licence
+## 21. Licence
 
 This project is distributed under the **MIT License**. See the repository's [`LICENSE`](LICENSE) file for the full licence text. Third-party model weights, datasets, source documents and bundled assets may have their own licences and usage conditions; review those separately before redistribution or production use.
 
