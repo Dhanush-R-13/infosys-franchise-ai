@@ -159,19 +159,6 @@ The eight built-in Franchise documents are **illustrative sample SOP/policy cont
 
 The Admin → Copilot insights page reports total logged questions, answer routes, unanswered questions, feedback and an **Answered exactly (SQL)** percentage. The displayed exact-answer percentage is calculated from the `exact` and `exact+llm` route counts divided by the total logged questions.
 
-**Do not label this number as overall Copilot accuracy.** It measures the share of logged questions served by those exact SQL routes; it does not prove that every answer is factually correct, that every RAG answer is correct, or that every user question was answered. Record the observed percentage from the final evaluation database and include the test-set size when reporting it.
-
-Example evaluation fields to fill after running a controlled test set:
-
-| Metric | Final measured value |
-|---|---:|
-| Questions in evaluation set | `[CAPTURE]` |
-| Exact SQL-route percentage shown in Copilot Insights | `[CAPTURE]%` |
-| Questions routed to agents | `[CAPTURE]` |
-| Questions with retrieved knowledge sources | `[CAPTURE]` |
-| Questions recorded as unanswered | `[CAPTURE]` |
-| Helpful / not-helpful feedback | `[CAPTURE] / [CAPTURE]` |
-
 ## 6. Digital Twin and simulators
 
 The Digital Twin exposes six Franchise what-if simulators. Each simulator evaluates a scenario against a private simulated snapshot and re-runs the related agent(s); it is intended to leave the live operational database unchanged.
