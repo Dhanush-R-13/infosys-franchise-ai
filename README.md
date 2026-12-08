@@ -177,45 +177,289 @@ The Digital Twin exposes six Franchise what-if simulators. Each simulator evalua
 ## 7. Architecture
 
 ```mermaid
+
 flowchart TB
-    U[Franchise Owner / Store Manager / Staff / Admin] --> UI[Web Dashboard<br/>HTML · CSS · JavaScript]
-    UI --> API[FastAPI Application]
-    API --> AUTH[Authentication & RBAC]
-    API --> DB[(SQLite Database<br/>Users · Outlets · Sales · Inventory<br/>Agents · Actions · Approvals · Audit)]
-    API --> FEED[Data Feed Center<br/>Validated CSV / JSON / API Inputs]
-    API --> AG[Planner & Agent Orchestration]
-    AG --> A1[Outlet Agent]
-    AG --> A2[Inventory Agent]
-    AG --> A3[Staff Agent]
-    AG --> A4[Marketing Agent]
-    AG --> A5[Audit Agent]
-    AG --> A6[Feedback Agent]
-    AG --> A7[Anomaly Agent]
-    AG --> A8[Digest Agent]
-    A1 --> IE[Intelligence Engine & Health Score]
-    A2 --> IE
-    A3 --> IE
-    A4 --> IE
-    A5 --> IE
-    A6 --> IE
-    A7 --> IE
-    A8 --> IE
-    IE --> GOV[Policy Gate · Approval Chain · Action Tickets]
-    GOV --> AUD[Audit Log]
-    API --> COP[AI Copilot Router]
-    COP --> SQL[Read-only SQL / Analyst]
-    COP --> RET[Hybrid RAG Retrieval]
-    COP --> TEACH[Taught Q&A Store]
-    COP --> LLM[Qwen LLM · Response Synthesis]
-    RET --> KB[(Knowledge Chunks & Embeddings)]
-    API --> TWIN[Digital Twin & Six Simulators]
-    TWIN --> AG
-    API --> GPU[GPU / Model Manager]
-    GPU --> LLM
-    GPU --> NLLB[NLLB Translation]
-    GPU --> EMB[Sentence Embeddings & Reranker]
-    DB --> VOL[Docker Persistent Volume]
-    KB --> VOL
+
+    %% =====================================================
+    %% HOST MACHINE
+    %% =====================================================
+    subgraph HOST["HOST MACHINE"]
+        direction LR
+        USERS["Users<br/>Admin · Franchise Owner<br/>Store Manager · Staff · Customer"]
+        OS["Windows 10 / 11<br/>Docker Desktop · WSL 2"]
+        GPU["NVIDIA GPU<br/>RTX 4050 · 6 GB VRAM"]
+    end
+
+    %% =====================================================
+    %% DOCKER IMAGE BUILD
+    %% =====================================================
+    subgraph BUILD["DOCKER IMAGE BUILD"]
+        direction LR
+        DF["Dockerfile<br/>CUDA 12.4.1 Runtime<br/>Python 3.10"]
+        DEPS["Install Dependencies<br/>PyTorch 2.5.1 + cu124<br/>requirements.txt"]
+        IMAGE["Docker Image<br/>franchiseops-ai:notebook"]
+        DF --> DEPS --> IMAGE
+    end
+
+    %% =====================================================
+    %% DOCKER COMPOSE DEPLOYMENT
+    %% =====================================================
+    subgraph DEPLOY["DOCKER COMPOSE DEPLOYMENT"]
+        direction TB
+
+        COMPOSE["docker-compose.yml<br/>Port Mapping: 8000:8000<br/>NVIDIA GPU Reservation<br/>Environment Variables<br/>Restart Policy · Health Check"]
+
+        subgraph APP["SINGLE DOCKER CONTAINER: app"]
+            direction TB
+
+            ENTRY["Docker Entrypoint<br/>Directory Preparation<br/>Admin Synchronization"]
+
+            subgraph PROCESSES["APPLICATION PROCESSES"]
+                direction LR
+
+                API["FastAPI Server<br/>Uvicorn · Single Worker<br/>Web UI · REST APIs"]
+
+                WORKER["Background Worker<br/>worker.py<br/>Runtime · Scheduling<br/>Agent Cycles · Escalation<br/>Background Feed Tasks"]
+            end
+
+            ENTRY --> API
+            API -->|"Starts subprocess"| WORKER
+
+            %% Authentication and frontend
+            subgraph ACCESS["WEB APPLICATION AND ACCESS CONTROL"]
+                direction LR
+                UI["Web Dashboard<br/>HTML · CSS · JavaScript"]
+                AUTH["Authentication<br/>JWT Sessions"]
+                RBAC["Role-Based Access Control<br/>Backend Permissions<br/>Role-Specific Navigation"]
+                UI --> API
+                API --> AUTH --> RBAC
+            end
+
+            %% GPU and models
+            subgraph AI_MODELS["GPU MODEL MANAGER · gpu.py"]
+                direction TB
+                MODEL["AI Model Manager<br/>CUDA Detection · VRAM Monitoring"]
+                QWEN["Qwen 2.5 Instruct<br/>LLM · Response Generation"]
+                NLLB["NLLB-200<br/>Multilingual Translation"]
+                EMBED["Sentence Transformer<br/>Multilingual Embeddings"]
+                RERANK["Cross-Encoder<br/>Passage Reranking"]
+
+                MODEL --> QWEN
+                MODEL --> NLLB
+                MODEL --> EMBED
+                MODEL --> RERANK
+            end
+
+            API --> MODEL
+
+            %% AI COPILOT
+            subgraph COPILOT["AI COPILOT"]
+                direction TB
+                QUESTION["User Question"]
+                LANG["Language Detection<br/>Optional Translation"]
+                ROUTER["Copilot Query Processing<br/>Intent Routing"]
+
+                SQL["Read-Only SQL Analyst<br/>Operational Data Queries"]
+                AGENT_CONTEXT["Agent-Based Analysis<br/>Current Decisions · Findings"]
+                TAUGHT["Taught Q&A Retrieval<br/>Previously Taught Answers"]
+
+                subgraph RAG["HYBRID RAG PIPELINE"]
+                    direction LR
+                    BM25["BM25<br/>Keyword Retrieval"]
+                    DENSE["Dense Retrieval<br/>Semantic Embeddings"]
+                    FUSION["Reciprocal Rank Fusion<br/>Candidate Fusion"]
+                    RERANK_STEP["Cross-Encoder<br/>Reranking"]
+                    SOURCES["Retrieved Knowledge<br/>Chunks · Source Metadata"]
+
+                    BM25 --> FUSION
+                    DENSE --> FUSION
+                    FUSION --> RERANK_STEP --> SOURCES
+                end
+
+                EVIDENCE["Grounded Evidence<br/>SQL · Agents · RAG · Taught Answers"]
+                GENERATE["Response Generation<br/>Qwen LLM When Available"]
+                OUTPUT["Copilot Response<br/>Citations · Sources<br/>Tables · Charts"]
+                TRANSLATE["Optional NLLB Translation"]
+
+                QUESTION --> LANG --> ROUTER
+
+                ROUTER --> SQL
+                ROUTER --> AGENT_CONTEXT
+                ROUTER --> TAUGHT
+                ROUTER --> BM25
+                ROUTER --> DENSE
+
+                SQL --> EVIDENCE
+                AGENT_CONTEXT --> EVIDENCE
+                TAUGHT --> EVIDENCE
+                SOURCES --> EVIDENCE
+
+                EVIDENCE --> GENERATE --> OUTPUT
+                OUTPUT --> TRANSLATE
+            end
+
+            API --> QUESTION
+            AGENT_CONTEXT -.-> ORCHESTRATOR
+            QWEN -.-> GENERATE
+            NLLB -.-> LANG
+            NLLB -.-> TRANSLATE
+            EMBED -.-> DENSE
+            RERANK -.-> RERANK_STEP
+
+            %% AGENT ORCHESTRATION
+            subgraph MULTIAGENT["LANGGRAPH AGENT ORCHESTRATION"]
+                direction TB
+
+                TRIGGER["Cycle Trigger<br/>Scheduled · Event-Driven<br/>Manual · Copilot Request"]
+                PLANNER["Planner<br/>Select Applicable Agents"]
+                EXECUTOR["Agent Execution<br/>Run Next Queued Agent"]
+
+                subgraph AGENTS["EIGHT SPECIALIST AGENTS"]
+                    direction LR
+                    OUTLET["Outlet Agent"]
+                    INVENTORY["Inventory Agent"]
+                    STAFF["Staff Agent"]
+                    MARKETING["Marketing Agent"]
+                    AUDIT["Audit Agent"]
+                    FEEDBACK["Feedback Agent"]
+                    ANOMALY["Anomaly Agent"]
+                    DIGEST["Digest Agent"]
+                end
+
+                REPLAN{"Additional Agents<br/>Required?"}
+                ENGINE["Intelligence Engine<br/>Aggregate Agent Findings<br/>Calculate Outlet Health<br/>Generate Decisions"]
+                TRIGGER --> PLANNER --> EXECUTOR
+                EXECUTOR --> AGENTS
+                AGENTS --> REPLAN
+                REPLAN -->|"Yes · Re-plan"| EXECUTOR
+                REPLAN -->|"No"| ENGINE
+            end
+
+            WORKER --> TRIGGER
+            API -->|"Manual cycle"| TRIGGER
+            API -->|"Refresh stale analysis"| TRIGGER
+
+            %% POLICY AND APPROVAL
+            subgraph GOVERNANCE["POLICY AND ACTION GOVERNANCE"]
+                direction TB
+                POLICY["Policy Gate<br/>Autonomy Rules"]
+                ROUTE_ACTION{"Action Mode?"}
+                AUTO["Automatic Action<br/>Execute When Permitted"]
+                HUMAN["Human Approval Chain<br/>Role-Based Sign-Off"]
+                APPROVED["Approved Action<br/>Execute Action Handler"]
+                AUDITLOG["Audit Log<br/>Decisions · Actions<br/>Approvals · User Activity"]
+
+                ENGINE --> POLICY --> ROUTE_ACTION
+                ROUTE_ACTION -->|"Auto"| AUTO
+                ROUTE_ACTION -->|"Approval Required"| HUMAN
+                HUMAN -->|"Approved"| APPROVED
+                HUMAN -->|"Rejected"| AUDITLOG
+                AUTO --> AUDITLOG
+                APPROVED --> AUDITLOG
+            end
+
+            %% DIGITAL TWIN
+            subgraph TWIN["DIGITAL TWIN AND SIX SIMULATORS"]
+                direction TB
+                SCENARIO["Scenario Input"]
+                SNAPSHOT["Private Copy of Operational Data<br/>Live Database Remains Unchanged"]
+
+                subgraph SIMULATORS["WHAT-IF SIMULATORS"]
+                    direction LR
+                    SIM_INV["Inventory"]
+                    SIM_STAFF["Workforce"]
+                    SIM_PNL["Outlet P&L"]
+                    SIM_MKT["Marketing"]
+                    SIM_SENT["Sentiment"]
+                    SIM_AUDIT["Audit"]
+                end
+
+                RESULTS["Simulation Results<br/>Predicted Impact · Comparisons<br/>Uncertainty Ranges"]
+                OPTIONAL["Optional Agent Re-Execution<br/>on the Private Scenario Copy"]
+                PROPOSAL["Scenario Recommendation<br/>Optional Approval Request"]
+
+                SCENARIO --> SNAPSHOT --> SIMULATORS
+                SIMULATORS --> RESULTS
+                RESULTS --> OPTIONAL
+                RESULTS --> PROPOSAL
+            end
+
+            API --> SCENARIO
+            OPTIONAL -.-> EXECUTOR
+            PROPOSAL -.-> HUMAN
+
+            %% DATA FEED CENTER
+            subgraph FEEDS["DATA FEED CENTER"]
+                direction TB
+                INPUTS["External Data Inputs<br/>CSV · JSON · URL · API"]
+                VALIDATE["Data Validation<br/>Quality Checks · Rejected Rows"]
+                INGEST["Data Ingestion<br/>Feed History · Entity Mapping"]
+                INPUTS --> VALIDATE --> INGEST
+            end
+
+            API --> INGEST
+            WORKER -->|"Background feed tasks"| INGEST
+
+            %% SHARED DATA ACCESS
+            AGENTS --> DB
+            ENGINE --> DB
+            API --> DB
+            WORKER --> DB
+            RAG --> DB
+            SQL --> DB
+            TAUGHT --> DB
+            INGEST --> DB
+            RESULTS --> DB
+            AUDITLOG --> DB
+
+            %% STARTUP / HEALTH
+            HEALTH["Docker Health Check<br/>GET /api/health"]
+            API --> HEALTH
+        end
+
+        COMPOSE --> ENTRY
+        IMAGE --> COMPOSE
+    end
+
+    %% =====================================================
+    %% PERSISTENT VOLUMES
+    %% =====================================================
+    subgraph STORAGE["DOCKER PERSISTENT VOLUMES"]
+        direction LR
+        DB[("franchiseops_data<br/>/data<br/><br/>SQLite Database<br/>Users · Outlets · Sales<br/>Inventory · Staff<br/>Agent Runs · Decisions<br/>Approvals · Tickets<br/>Audit Log<br/>Knowledge Chunks<br/>Taught Answers · Embeddings")]
+        CACHE[("franchiseops_hf_cache<br/>/models/huggingface<br/><br/>Downloaded Model Files<br/>Hugging Face Cache")]
+    end
+
+    APP -.->|"Mounted volume"| DB
+    APP -.->|"Mounted volume"| CACHE
+
+    %% =====================================================
+    %% HOST CONNECTIONS
+    %% =====================================================
+    USERS -->|"Browser · HTTP"| UI
+    OS --> COMPOSE
+    GPU -.->|"NVIDIA GPU Passthrough"| MODEL
+
+    %% =====================================================
+    %% STYLING
+    %% =====================================================
+    classDef host fill:#25364b,stroke:#6485a8,color:#ffffff
+    classDef docker fill:#163c35,stroke:#16a085,color:#ffffff
+    classDef process fill:#203d60,stroke:#6ba5d7,color:#ffffff
+    classDef ai fill:#423267,stroke:#a78bfa,color:#ffffff
+    classDef agent fill:#244b3b,stroke:#65b98a,color:#ffffff
+    classDef storage fill:#594521,stroke:#e0ad4b,color:#ffffff
+    classDef governance fill:#59313a,stroke:#e58b9a,color:#ffffff
+    classDef simulation fill:#274b58,stroke:#62b8c9,color:#ffffff
+
+    class USERS,OS,GPU host
+    class DF,DEPS,IMAGE,COMPOSE,ENTRY docker
+    class API,WORKER,UI,AUTH,RBAC,HEALTH process
+    class MODEL,QWEN,NLLB,EMBED,RERANK,QUESTION,LANG,ROUTER,SQL,AGENT_CONTEXT,TAUGHT,BM25,DENSE,FUSION,RERANK_STEP,SOURCES,EVIDENCE,GENERATE,OUTPUT,TRANSLATE ai
+    class PLANNER,EXECUTOR,OUTLET,INVENTORY,STAFF,MARKETING,AUDIT,FEEDBACK,ANOMALY,DIGEST,ENGINE agent
+    class DB,CACHE storage
+    class POLICY,ROUTE_ACTION,AUTO,HUMAN,APPROVED,AUDITLOG governance
+    class SCENARIO,SNAPSHOT,SIM_INV,SIM_STAFF,SIM_PNL,SIM_MKT,SIM_SENT,SIM_AUDIT,RESULTS,OPTIONAL,PROPOSAL simulation
 ```
 
 ### Request and operational flow
