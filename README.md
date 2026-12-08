@@ -863,30 +863,49 @@ Save every final screenshot under the repository-root `screenshots/` directory. 
 ### 15.1 Authentication and access control
 
 <table>
-  <tr><td width="48%"><img src="screenshots/01-login.png" alt="Login screen" width="420"></td><td><strong>01 — Login</strong><br>Shows the sign-in page and the entry point for authenticated, role-based access. Use a demo account and conceal passwords.</td></tr>
-  <tr><td><img src="screenshots/02-register.png" alt="Registration screen" width="420"></td><td><strong>02 — Registration</strong><br>Shows self-registration and the restricted default role behaviour. Do not expose real personal details.</td></tr>
-  <tr><td><img src="screenshots/03-profile.png" alt="User profile screen" width="420"></td><td><strong>03 — User profile</strong><br>Shows the signed-in user's profile and permitted account details.</td></tr>
-  <tr><td><img src="screenshots/04-forbidden-403.png" alt="Forbidden 403 action" width="420"></td><td><strong>04 — Forbidden action (HTTP 403)</strong><br>Shows a lower-privileged role attempting a protected operation and being denied by the backend.</td></tr>
+  <tr><td width="48%"><img src="<img width="1871" height="901" alt="Screenshot 2026-12-08 220953" src="https://github.com/user-attachments/assets/d1cefd95-3f89-4a14-8952-5d57773f50a2" />
+" alt="Login screen" width="420"></td><td><strong>01 — Login</strong><br>Shows the sign-in page and the entry point for authenticated, role-based access. Use a demo account and conceal passwords.</td></tr>
+  <tr><td><img src="<img width="627" height="896" alt="Screenshot 2026-12-08 221016" src="https://github.com/user-attachments/assets/2dbddae7-38d8-4998-bc08-8218cf4c7e79" />
+" alt="Registration screen" width="420"></td><td><strong>02 — Registration</strong><br>Shows self-registration and the restricted default role behaviour. Do not expose real personal details.</td></tr>
+  <tr><td><img src="<img width="1892" height="807" alt="Screenshot 2026-12-08 221039" src="https://github.com/user-attachments/assets/a4fd8d6c-af7d-47e3-8cd1-0092ca22f645" />
+" alt="User profile screen" width="420"></td><td><strong>03 — User profile</strong><br>Shows the signed-in user's profile and permitted account details.</td></tr>
+  <tr><td><img src="<img width="1901" height="951" alt="Screenshot 2026-12-08 221109" src="https://github.com/user-attachments/assets/f86da4b0-58e2-47dd-bd8a-600e3be1ba25" />
+" alt="Forbidden 403 action" width="420"></td><td><strong>04 — Forbidden action (HTTP 403)</strong><br>Shows a lower-privileged role attempting a protected operation and being denied by the backend.</td></tr>
 </table>
 
 ### 15.2 Home dashboard and every main menu page
 
 <table>
-  <tr><td width="48%"><img src="screenshots/05-command-center-home.png" alt="Command Center home dashboard" width="420"></td><td><strong>05 — Home / Command Center</strong><br>Shows network-level KPIs, outlet health, open tickets, alerts and operational summaries.</td></tr>
-  <tr><td><img src="screenshots/06-copilot-menu.png" alt="AI Copilot page" width="420"></td><td><strong>06 — AI Copilot</strong><br>Shows the Copilot interface and its question/answer workflow.</td></tr>
-  <tr><td><img src="screenshots/07-approvals.png" alt="Approvals page" width="420"></td><td><strong>07 — Approvals</strong><br>Shows queued proposals, approver actions and approval status.</td></tr>
-  <tr><td><img src="screenshots/08-workforce-agent.png" alt="Workforce page" width="420"></td><td><strong>08 — Workforce / Agent 1</strong><br>Shows employee, attendance, overtime and attrition-risk analysis.</td></tr>
-  <tr><td><img src="screenshots/09-outlets-agent.png" alt="Outlets page" width="420"></td><td><strong>09 — Outlets / Agent 2</strong><br>Shows outlet performance tiers, health metrics and outlet drill-down.</td></tr>
-  <tr><td><img src="screenshots/10-inventory-agent.png" alt="Inventory page" width="420"></td><td><strong>10 — Inventory / Agent 3</strong><br>Shows stock levels, cover, replenishment risk and reorder signals.</td></tr>
-  <tr><td><img src="screenshots/11-marketing-agent.png" alt="Marketing page" width="420"></td><td><strong>11 — Marketing / Agent 4</strong><br>Shows campaign performance, ROI and customer-segment views.</td></tr>
-  <tr><td><img src="screenshots/12-feedback-agent.png" alt="Feedback page" width="420"></td><td><strong>12 — Sentiment / Feedback / Agent 5</strong><br>Shows ratings, sentiment and recurring customer-complaint themes.</td></tr>
-  <tr><td><img src="screenshots/13-audit-agent.png" alt="Audit page" width="420"></td><td><strong>13 — Audit / Agent 6</strong><br>Shows inspection scores, compliance findings and corrective-action status.</td></tr>
-  <tr><td><img src="screenshots/14-digital-twin.png" alt="Digital Twin page" width="420"></td><td><strong>14 — Digital Twin</strong><br>Shows the scenario-lab entry point and its available what-if simulations.</td></tr>
-  <tr><td><img src="screenshots/15-reports.png" alt="Reports page" width="420"></td><td><strong>15 — Reports</strong><br>Shows report generation and available operational summaries.</td></tr>
-  <tr><td><img src="screenshots/16-notifications.png" alt="Notifications page" width="420"></td><td><strong>16 — Notifications</strong><br>Shows in-app notification and alert history.</td></tr>
-  <tr><td><img src="screenshots/17-live-map.png" alt="Live outlet map" width="420"></td><td><strong>17 — Live map</strong><br>Shows outlet locations, health indicators and map-based operational context.</td></tr>
-  <tr><td><img src="screenshots/18-data-feed-center.png" alt="Data Feed Center" width="420"></td><td><strong>18 — Data Feed Center</strong><br>Shows the configured ingestion options and feed status. Do not include active API keys.</td></tr>
-  <tr><td><img src="screenshots/19-admin-menu.png" alt="Admin page" width="420"></td><td><strong>19 — Admin</strong><br>Shows the administrator area and its runtime, access, knowledge and governance tabs.</td></tr>
+  <tr><td width="48%"><img src="<img width="1911" height="956" alt="Screenshot 2026-12-08 221142" src="https://github.com/user-attachments/assets/198fac75-a968-4bfc-afdd-0b8a6d0f588a" />
+" alt="Command Center home dashboard" width="420"></td><td><strong>05 — Home / Command Center</strong><br>Shows network-level KPIs, outlet health, open tickets, alerts and operational summaries.</td></tr>
+  <tr><td><img src="<img width="1573" height="823" alt="Screenshot 2026-12-08 221209" src="https://github.com/user-attachments/assets/fcc1f2be-6aa0-404d-bdc6-28f002b4a06c" />
+" alt="AI Copilot page" width="420"></td><td><strong>06 — AI Copilot</strong><br>Shows the Copilot interface and its question/answer workflow.</td></tr>
+  <tr><td><img src="<img width="1562" height="942" alt="Screenshot 2026-12-08 221240" src="https://github.com/user-attachments/assets/76ab2346-e4b8-4def-94f9-a812a5c4f481" />
+" alt="Approvals page" width="420"></td><td><strong>07 — Approvals</strong><br>Shows queued proposals, approver actions and approval status.</td></tr>
+  <tr><td><img src="<img width="1592" height="956" alt="Screenshot 2026-12-08 221253" src="https://github.com/user-attachments/assets/715a836c-9c10-4cde-97bc-fa1d8d8b2a60" />
+" alt="Workforce page" width="420"></td><td><strong>08 — Workforce / Agent 1</strong><br>Shows employee, attendance, overtime and attrition-risk analysis.</td></tr>
+  <tr><td><img src="<img width="1585" height="972" alt="Screenshot 2026-12-08 221306" src="https://github.com/user-attachments/assets/51b6eccf-c414-4b58-b813-f8548432bd87" />
+" alt="Outlets page" width="420"></td><td><strong>09 — Outlets / Agent 2</strong><br>Shows outlet performance tiers, health metrics and outlet drill-down.</td></tr>
+  <tr><td><img src="<img width="1580" height="946" alt="Screenshot 2026-12-08 221319" src="https://github.com/user-attachments/assets/022e6e01-878b-4987-9d64-5ad7f7a76f4b" />
+" alt="Inventory page" width="420"></td><td><strong>10 — Inventory / Agent 3</strong><br>Shows stock levels, cover, replenishment risk and reorder signals.</td></tr>
+  <tr><td><img src="<img width="1571" height="947" alt="Screenshot 2026-12-08 221330" src="https://github.com/user-attachments/assets/f0409f6e-5d24-495e-a53d-43e014ff1499" />
+" alt="Marketing page" width="420"></td><td><strong>11 — Marketing / Agent 4</strong><br>Shows campaign performance, ROI and customer-segment views.</td></tr>
+  <tr><td><img src="<img width="1582" height="940" alt="Screenshot 2026-12-08 221339" src="https://github.com/user-attachments/assets/32f4cae3-eada-4a64-b0e1-dbd245af596d" />
+g" alt="Feedback page" width="420"></td><td><strong>12 — Sentiment / Feedback / Agent 5</strong><br>Shows ratings, sentiment and recurring customer-complaint themes.</td></tr>
+  <tr><td><img src="<img width="1586" height="952" alt="Screenshot 2026-12-08 221351" src="https://github.com/user-attachments/assets/e3d752e2-87fe-444c-88d6-b849b00709c1" />
+" alt="Audit page" width="420"></td><td><strong>13 — Audit / Agent 6</strong><br>Shows inspection scores, compliance findings and corrective-action status.</td></tr>
+  <tr><td><img src="<img width="1571" height="897" alt="Screenshot 2026-12-08 221427" src="https://github.com/user-attachments/assets/0127156c-b65d-4f33-a4a7-492a26201728" />
+" alt="Digital Twin page" width="420"></td><td><strong>14 — Digital Twin</strong><br>Shows the scenario-lab entry point and its available what-if simulations.</td></tr>
+  <tr><td><img src="<img width="1585" height="938" alt="Screenshot 2026-12-08 221443" src="https://github.com/user-attachments/assets/2706a662-ecaa-4a2b-880c-b0196a454e5e" />
+" alt="Reports page" width="420"></td><td><strong>15 — Reports</strong><br>Shows report generation and available operational summaries.</td></tr>
+  <tr><td><img src="<img width="1571" height="953" alt="Screenshot 2026-12-08 221456" src="https://github.com/user-attachments/assets/4d99ad24-ab22-4926-ad1c-86a174b702fc" />
+" alt="Notifications page" width="420"></td><td><strong>16 — Notifications</strong><br>Shows in-app notification and alert history.</td></tr>
+  <tr><td><img src="<img width="932" height="740" alt="Screenshot 2026-12-08 221550" src="https://github.com/user-attachments/assets/977373da-ad49-4c03-ad14-1dfd09c64278" />
+" alt="Live outlet map" width="420"></td><td><strong>17 — Live map</strong><br>Shows outlet locations, health indicators and map-based operational context.</td></tr>
+  <tr><td><img src="<img width="1577" height="603" alt="Screenshot 2026-12-08 221606" src="https://github.com/user-attachments/assets/0c356e83-096a-4fca-a09b-f7aec1d9343e" />
+" alt="Data Feed Center" width="420"></td><td><strong>18 — Data Feed Center</strong><br>Shows the configured ingestion options and feed status. Do not include active API keys.</td></tr>
+  <tr><td><img src="<img width="1591" height="940" alt="Screenshot 2026-12-08 221643" src="https://github.com/user-attachments/assets/b6183831-0fdc-4c36-8053-ac6060857bf8" />
+" alt="Admin page" width="420"></td><td><strong>19 — Admin</strong><br>Shows the administrator area and its runtime, access, knowledge and governance tabs.</td></tr>
 </table>
 
 ### 15.3 Agent executions and simulator results
@@ -894,60 +913,17 @@ Save every final screenshot under the repository-root `screenshots/` directory. 
 Capture at least one completed run/result for **each of the eight agents**. Capture the six simulator tabs separately; Digest and Anomaly do not have dedicated simulator tabs in the current build (see [Digital Twin and simulators](#6-digital-twin-and-simulators)).
 
 <table>
-  <tr><td width="48%"><img src="screenshots/20-outlet-agent-run.png" alt="Outlet agent run" width="420"></td><td><strong>20 — Outlet agent run</strong><br>Shows a successful outlet-agent execution and the resulting tier/health findings.</td></tr>
-  <tr><td><img src="screenshots/21-inventory-agent-run.png" alt="Inventory agent run" width="420"></td><td><strong>21 — Inventory agent run</strong><br>Shows stock-cover/demand analysis and any replenishment recommendation produced.</td></tr>
-  <tr><td><img src="screenshots/22-staff-agent-run.png" alt="Staff agent run" width="420"></td><td><strong>22 — Staff agent run</strong><br>Shows workforce risk, attendance or overtime findings.</td></tr>
-  <tr><td><img src="screenshots/23-marketing-agent-run.png" alt="Marketing agent run" width="420"></td><td><strong>23 — Marketing agent run</strong><br>Shows campaign/segment analysis and recommendations.</td></tr>
-  <tr><td><img src="screenshots/24-audit-agent-run.png" alt="Audit agent run" width="420"></td><td><strong>24 — Audit agent run</strong><br>Shows inspection classification and corrective-action findings.</td></tr>
-  <tr><td><img src="screenshots/25-feedback-agent-run.png" alt="Feedback agent run" width="420"></td><td><strong>25 — Feedback agent run</strong><br>Shows sentiment and customer-issue analysis.</td></tr>
-  <tr><td><img src="screenshots/26-anomaly-agent-run.png" alt="Anomaly agent run" width="420"></td><td><strong>26 — Anomaly agent run</strong><br>Shows the anomaly findings and the operational signals that were flagged.</td></tr>
-  <tr><td><img src="screenshots/27-digest-agent-run.png" alt="Digest agent run" width="420"></td><td><strong>27 — Digest agent run</strong><br>Shows the generated management/weekly digest or corresponding digest event.</td></tr>
-  <tr><td><img src="screenshots/28-inventory-simulator.png" alt="Inventory simulator" width="420"></td><td><strong>28 — Inventory simulator</strong><br>Shows demand/lead-time scenario inputs and simulated fill-rate, lost-sales or reorder outputs.</td></tr>
-  <tr><td><img src="screenshots/29-workforce-simulator.png" alt="Workforce simulator" width="420"></td><td><strong>29 — Workforce simulator</strong><br>Shows absence/overtime/temp-cover scenario and workforce impact outputs.</td></tr>
-  <tr><td><img src="screenshots/30-outlet-pnl-simulator.png" alt="Outlet P and L simulator" width="420"></td><td><strong>30 — Outlet P&amp;L simulator</strong><br>Shows demand, price and cost assumptions and simulated outlet profit/margin outcomes.</td></tr>
-  <tr><td><img src="screenshots/31-marketing-simulator.png" alt="Marketing simulator" width="420"></td><td><strong>31 — Marketing budget simulator</strong><br>Shows diminishing-return settings and channel allocation/conversion results.</td></tr>
-  <tr><td><img src="screenshots/32-sentiment-simulator.png" alt="Sentiment simulator" width="420"></td><td><strong>32 — Reviews and rating simulator</strong><br>Shows negative-review assumptions and projected rating/CSAT/recovery effects.</td></tr>
-  <tr><td><img src="screenshots/33-audit-simulator.png" alt="Audit readiness simulator" width="420"></td><td><strong>33 — Audit readiness simulator</strong><br>Shows inspection-risk assumptions, expected fines and remediation estimates.</td></tr>
+  <tr><td><img src="<img width="1882" height="942" alt="Screenshot 2026-12-08 222017" src="https://github.com/user-attachments/assets/63a81822-0a56-4145-9d1e-f840dbe92369" />
+" alt="Workforce simulator" width="420"></td><td><strong>20 — Workforce simulator</strong><br>Shows absence/overtime/temp-cover scenario and workforce impact outputs.</td></tr>
+  <tr><td><img src="<img width="1913" height="957" alt="Screenshot 2026-12-08 222056" src="https://github.com/user-attachments/assets/f616c176-7e09-4af7-a8fb-17f291685d22" />
+" alt="Outlet P and L simulator" width="420"></td><td><strong>21 — Outlet P&amp;L simulator</strong><br>Shows demand, price and cost assumptions and simulated outlet profit/margin outcomes.</td></tr>
+  <tr><td><img src="<img width="1877" height="956" alt="Screenshot 2026-12-08 222129" src="https://github.com/user-attachments/assets/c6850b43-7c62-44bf-877b-4567c94f09c7" />
+" alt="Marketing simulator" width="420"></td><td><strong>22 — Marketing budget simulator</strong><br>Shows diminishing-return settings and channel allocation/conversion results.</td></tr>
+  <tr><td><img src="<img width="1896" height="873" alt="Screenshot 2026-12-08 222200" src="https://github.com/user-attachments/assets/9539b4bc-600a-4854-968e-1238899dd6b8" />
+" alt="Sentiment simulator" width="420"></td><td><strong>23 — Reviews and rating simulator</strong><br>Shows negative-review assumptions and projected rating/CSAT/recovery effects.</td></tr>
+  <tr><td><img src="<img width="1900" height="947" alt="Screenshot 2026-12-08 222258" src="https://github.com/user-attachments/assets/9277a06d-6282-44e6-b680-960634bf8b3f" />
+" alt="Audit readiness simulator" width="420"></td><td><strong>24 — Audit readiness simulator</strong><br>Shows inspection-risk assumptions, expected fines and remediation estimates.</td></tr>
 </table>
-
-### 15.4 Actions, approvals and audit trail
-
-<table>
-  <tr><td width="48%"><img src="screenshots/34-agent-actions.png" alt="Agent actions" width="420"></td><td><strong>34 — Agent actions</strong><br>Shows the action/ticket queue generated from agent findings, including severity and status.</td></tr>
-  <tr><td><img src="screenshots/35-approval-workflow.png" alt="Approval workflow" width="420"></td><td><strong>35 — Approval workflow</strong><br>Shows the approver, decision, policy gate and resulting action status.</td></tr>
-  <tr><td><img src="screenshots/36-audit-log.png" alt="Audit log" width="420"></td><td><strong>36 — Audit log</strong><br>Shows auditable user/action events, actors, targets and timestamps.</td></tr>
-</table>
-
-### 15.5 Admin, Copilot and knowledge-base evidence
-
-<table>
-  <tr><td width="48%"><img src="screenshots/37-admin-dashboard.png" alt="Admin dashboard" width="420"></td><td><strong>37 — Admin dashboard</strong><br>Shows the administrator's operational and system-management area.</td></tr>
-  <tr><td><img src="screenshots/38-system-check.png" alt="System check" width="420"></td><td><strong>38 — System check</strong><br>Shows the runtime, database, model and service diagnostics from the running deployment.</td></tr>
-  <tr><td><img src="screenshots/39-users-access-roles.png" alt="Users and access" width="420"></td><td><strong>39 — Users &amp; access / roles</strong><br>Shows the table-first account-management view and role assignments. Conceal private email addresses where needed.</td></tr>
-  <tr><td><img src="screenshots/40-teach-copilot-200-of-200.png" alt="Teach Copilot 200 of 200" width="420"></td><td><strong>40 — Teach Copilot (200 / 200)</strong><br>Shows the live database's teaching counter after importing and validating at least 200 valid entries.</td></tr>
-  <tr><td><img src="screenshots/41-copilot-insights.png" alt="Copilot insights" width="420"></td><td><strong>41 — Copilot Insights</strong><br>Shows logged questions, exact SQL-route share, route distribution, unanswered backlog and feedback. State the denominator when reporting a percentage.</td></tr>
-  <tr><td><img src="screenshots/42-copilot-sql-chart.png" alt="Copilot SQL answer with chart" width="420"></td><td><strong>42 — Copilot SQL answer with chart</strong><br>Shows a numeric answer grounded in live database data, its result and an automatically generated chart.</td></tr>
-  <tr><td><img src="screenshots/43-copilot-rag-citations.png" alt="Copilot answer with cited sources" width="420"></td><td><strong>43 — Copilot answer with sources</strong><br>Shows a document-grounded answer and expanded citations whose source passages support the claims.</td></tr>
-  <tr><td><img src="screenshots/44-copilot-taught-answer.png" alt="Copilot taught answer" width="420"></td><td><strong>44 — Copilot taught answer</strong><br>Shows a question being answered through the saved taught-answer store.</td></tr>
-  <tr><td><img src="screenshots/45-copilot-unknown-answer.png" alt="Copilot I do not know" width="420"></td><td><strong>45 — Copilot does not know</strong><br>Shows the system declining to invent an answer when the available data and documents do not support one.</td></tr>
-  <tr><td><img src="screenshots/46-copilot-translated-question.png" alt="Translated Copilot question" width="420"></td><td><strong>46 — Translated question</strong><br>Shows a non-English query being detected/translated and processed, with the final response language visible.</td></tr>
-  <tr><td><img src="screenshots/47-knowledge-base-documents.png" alt="Knowledge base documents" width="420"></td><td><strong>47 — Knowledge Base documents</strong><br>Shows available knowledge documents, their source metadata and document-level organisation.</td></tr>
-  <tr><td><img src="screenshots/48-knowledge-base-chunks.png" alt="Knowledge base chunks" width="420"></td><td><strong>48 — Knowledge Base chunks</strong><br>Shows indexed passages/chunks and source attribution. Include the actual count visible in the running database.</td></tr>
-</table>
-
-### 15.6 Docker deployment and evaluation artefacts
-
-<table>
-  <tr><td width="48%"><img src="screenshots/49-docker-compose-ps.png" alt="Docker compose ps" width="420"></td><td><strong>49 — Docker Compose services</strong><br>Shows `docker compose ps` and the application service running/healthy.</td></tr>
-  <tr><td><img src="screenshots/50-docker-images.png" alt="Docker images" width="420"></td><td><strong>50 — Docker images</strong><br>Shows the built FranchiseOps AI image and its tag/size.</td></tr>
-  <tr><td><img src="screenshots/51-system-check-full.png" alt="System check FULL profile" width="420"></td><td><strong>51 — FULL hardware profile</strong><br>Capture only on a machine that meets the FULL model-ladder requirements; otherwise mark it not tested.</td></tr>
-  <tr><td><img src="screenshots/52-system-check-lite.png" alt="System check LITE profile" width="420"></td><td><strong>52 — LITE hardware profile</strong><br>Shows the GPU/VRAM and selected smaller Qwen model. The RTX 4050 6 GB setup uses this profile.</td></tr>
-  <tr><td><img src="screenshots/53-system-check-off.png" alt="System check OFF profile" width="420"></td><td><strong>53 — OFF / CPU-only profile</strong><br>Shows CUDA unavailable and accurately reports that the LLM path is unavailable in this mode.</td></tr>
-  <tr><td><img src="screenshots/54-docker-stats.png" alt="Docker stats" width="420"></td><td><strong>54 — Docker stats</strong><br>Shows container CPU, memory, network and block I/O usage during a representative run.</td></tr>
-  <tr><td><img src="screenshots/55-github-repository.png" alt="GitHub repository" width="420"></td><td><strong>55 — GitHub repository</strong><br>Shows the public repository with the milestone folders, root README, licence and final screenshots.</td></tr>
-  <tr><td><img src="screenshots/56-final-slides.png" alt="Final presentation slides" width="420"></td><td><strong>56 — Final slides</strong><br>Shows the final evaluation presentation title/overview slide. Also commit the complete PPTX and exported PDF under `presentation/`.</td></tr>
-</table>
-
 ---
 
 ## 16. Python dependencies
